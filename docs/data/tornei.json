@@ -71,6 +71,18 @@
         },
         {
           "pos": 3,
+          "squadra": "Borussia Enziteto",
+          "punti": 13,
+          "g": 11,
+          "v": 4,
+          "n": 1,
+          "p": 6,
+          "gf": 63,
+          "gs": 67,
+          "dr": -4
+        },
+        {
+          "pos": 4,
           "squadra": "Midal FC",
           "punti": 10,
           "g": 9,
@@ -80,18 +92,6 @@
           "gf": 34,
           "gs": 44,
           "dr": -10
-        },
-        {
-          "pos": 4,
-          "squadra": "Borussia Enziteto",
-          "punti": 10,
-          "g": 10,
-          "v": 3,
-          "n": 1,
-          "p": 6,
-          "gf": 58,
-          "gs": 65,
-          "dr": -7
         },
         {
           "pos": 5,
@@ -109,13 +109,13 @@
           "pos": 6,
           "squadra": "FC Vision",
           "punti": 4,
-          "g": 10,
+          "g": 11,
           "v": 1,
           "n": 1,
-          "p": 8,
-          "gf": 30,
-          "gs": 74,
-          "dr": -44
+          "p": 9,
+          "gf": 32,
+          "gs": 79,
+          "dr": -47
         }
       ],
       "_nota_classifica": "Classifica e calendario si aggiornano da soli da Quick Tournament (tools/sync_torneo.py, lanciato ogni sera da GitHub): non modificarli a mano, verrebbero riscritti. 'campo' e 'note' delle partite invece restano tuoi.",
