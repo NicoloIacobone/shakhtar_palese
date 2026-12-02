@@ -8,7 +8,7 @@ giocata (pagina Partite e home).
 
 Come e' fatto il Drive (cartella pubblica, la leggiamo e basta: non si tocca)
 
-    https://drive.google.com/drive/folders/1pXU0WKECCFAbYGPn5olYiSYhgh5YjsBY
+    https://drive.google.com/drive/folders/1C64yzzXfoCfgGAQxonBHh07CFBoLANvJ
       1_BIRRA_PERONI/          una cartella per partita
         HIGHLIGHTS/            -> link "Highlights"
         FOTO_BELLE/            -> link "Foto"
@@ -62,7 +62,7 @@ MEDIA = DATA / "media.json"
 
 # La cartella principale del Drive e il torneo a cui appartengono le cartelle
 # N_BIRRA_PERONI. Per un torneo nuovo si cambiano queste righe.
-RADICE = "1pXU0WKECCFAbYGPn5olYiSYhgh5YjsBY"
+RADICE = "1C64yzzXfoCfgGAQxonBHh07CFBoLANvJ"
 TORNEO = "birra-peroni-2026"
 CARTELLA_PARTITA = re.compile(r"(\d+)_BIRRA_PERONI")
 # chiave in media.json -> nome esatto della sottocartella. Niente sinonimi:

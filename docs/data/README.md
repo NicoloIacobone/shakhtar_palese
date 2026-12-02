@@ -266,7 +266,7 @@ giro dopo verrebbe riscritto.
 Sotto ogni risultato giocato (pagina Partite e home) compaiono due link,
 **Highlights** e **Foto**, che aprono in una nuova scheda le cartelle del
 Google Drive della squadra
-(<https://drive.google.com/drive/folders/1pXU0WKECCFAbYGPn5olYiSYhgh5YjsBY>).
+(<https://drive.google.com/drive/folders/1C64yzzXfoCfgGAQxonBHh07CFBoLANvJ>).
 Sono link normali: finché nessuno li tocca, il sito non chiede niente a Google.
 
 **Come va organizzato il Drive** (è l'unica cosa che fai tu):
