@@ -177,9 +177,10 @@
     el.costo.hidden = parola !== 'Gira';
     el.gira.disabled = !pronto || stato.finiti || fase === 'rigori';
   }
-  function premi() {
+  /* ev.detail e' 0 quando il bottone e' stato premuto dalla tastiera (Invio, Spazio), 1 o piu' con un tocco o un clic. */
+  function premi(ev) {
     if (!bonus) { gira(); }
-    else if (bonus.fase === 'attesa') { entraRigori(); }
+    else if (bonus.fase === 'attesa') { entraRigori(!!ev && ev.detail === 0); }
     else if (bonus.fase === 'riepilogo') { tornaAiRulli(); }
   }
   function spegniEsito() {
@@ -371,7 +372,10 @@
     bonus = { fase: 'attesa', n: 0, rigore: null, serie: 0, esiti: [], gol: 0, crediti: 0, primato: false, occupato: false };
     mostraBottone();
   }
-  function entraRigori() {
+  /* Il focus non deve restare sul bottone grande, che si spegne. Chi e' arrivato dalla tastiera lo trova sul primo
+     pallino, con il suo anello. Chi ha toccato o cliccato lo trova sul gruppo dei pallini, che non si vede: altrimenti
+     il primo pallino comparirebbe gia' evidenziato, come se fosse scelto (Safari mostra l'anello anche dopo un tocco). */
+  function entraRigori(daTastiera) {
     bonus.fase = 'rigori';
     spegniEsito();
     el.segni.innerHTML = '';
@@ -379,7 +383,7 @@
     el.scena.hidden = false;
     prossimoRigore();              /* il primo rigore e' gia' deciso quando la scena compare */
     el.rigori.hidden = false;
-    var primo = el.pallini.querySelector('button');
+    var primo = daTastiera ? el.pallini.querySelector('button') : el.pallini;
     if (primo) { primo.focus(); }  /* prima il focus, poi si spegne il bottone grande: cosi' non si perde */
     mostraBottone();
     di('Scegli dove tirare. Savio ha già deciso dove si tuffa.');
@@ -598,15 +602,16 @@
     var b = ev.target.closest ? ev.target.closest('.slot-pallino') : null;
     if (b) { tira(b.getAttribute('data-punto')); }
   });
-  /* Le frecce passano da un pallino all'altro, nell'ordine in cui si leggono; Tab funziona come sempre. */
+  /* Le frecce passano da un pallino all'altro, nell'ordine in cui si leggono; Tab funziona come sempre.
+     Se il focus e' ancora sul gruppo (si e' entrati con un tocco), la prima freccia porta al primo pallino, o all'ultimo. */
   el.pallini.addEventListener('keydown', function (ev) {
     unoPerVolta(ev);
     var passo = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[ev.key];
     if (!passo) { return; }
     var tutti = Array.prototype.slice.call(el.pallini.querySelectorAll('.slot-pallino')), i = tutti.indexOf(document.activeElement);
-    if (i < 0) { return; }
+    if (!tutti.length || (i < 0 && document.activeElement !== el.pallini)) { return; }
     ev.preventDefault();
-    tutti[(i + passo + tutti.length) % tutti.length].focus();
+    tutti[i < 0 ? (passo > 0 ? 0 : tutti.length - 1) : (i + passo + tutti.length) % tutti.length].focus();
   });
   el.ricomincia.addEventListener('click', ricomincia);
   el.suoni.addEventListener('click', function () {
