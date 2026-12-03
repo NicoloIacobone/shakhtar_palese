@@ -332,7 +332,7 @@ rulli: un busto nuovo, una card appena pubblicata, un ruolo cambiato in
 `check_data.py` te lo ricorda con un avviso (*"rilancia la simulazione"*): un
 avviso, non un errore, perché non deve fermare l'aggiornamento automatico dei
 risultati. Se `--check` dice che un obiettivo è fuori, si ritoccano i numeri di
-`slot.json` — di solito `scatter.probabilita_per_rullo` o `bonus.premi` — e si
+`slot.json` — di solito `scatter.probabilita_per_rullo` o `simboli.pesi` — e si
 riprova: `--scrivi` non scrive niente finché gli obiettivi non tornano.
 
 ### La targa dei fondatori

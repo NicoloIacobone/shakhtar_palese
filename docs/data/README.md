@@ -504,15 +504,17 @@ si aggiunge un busto) è nel `README.md` principale, sezione "La slot".
 | `simboli.busti` | i numeri di maglia che hanno il busto in `assets/slot/giocatori/<numero>.webp`. **Non si scrive a mano**: la aggiorna `tools/importa_slot.py` |
 | `simboli.portiere_bonus` | il numero di maglia di chi para i rigori. Non va sui rulli |
 | `simboli.livelli` | per ogni ruolo di `rosa.json`, il livello del simbolo: `basso`, `medio` o `alto`. Un ruolo che qui non c'è non va sui rulli |
-| `simboli.pesi` | quanto spesso esce un giocatore di quel livello. Sono pesi, non percentuali: con `basso` 14 e `alto` 1.5, un difensore esce circa nove volte più spesso di un attaccante |
+| `simboli.pesi` | quanto spesso esce un giocatore di quel livello. Sono pesi, non percentuali: con `basso` 5 e `alto` 1.5, un difensore esce circa tre volte più spesso di un attaccante |
 | `scatter.probabilita_per_rullo` | la probabilità (tra 0 e 1) che su un rullo compaia lo stemma. Al massimo uno stemma per rullo |
 | `scatter.rulli_per_bonus` | su quanti rulli deve esserci lo stemma perché partano i rigori |
 | `vincite` | per ogni livello, quante `×` paga un giocatore: l'ultima voce vale per tutti e 5 i rulli, quella prima per 4, e così via. Con tre voci si vince da 3 rulli in su |
 | `bonus.rigori` | quanti rigori si tirano |
 | `bonus.tuffo` | i pesi dei cinque punti in cui Savio può tuffarsi. **Tienili uguali**: se un punto pesa meno, tirare lì conviene, e chi gioca tanto se ne accorge |
-| `bonus.premi` | quanto vale un gol: ogni voce è `{"x": …, "peso": …}`, cioè quante `×` e quanto spesso esce |
+| `bonus.secondo_punto` | la probabilità (tra 0 e 1) che Savio, oltre al suo punto, ne copra un secondo, scelto alla pari tra gli altri quattro. Con 0 para un rigore su cinque; con 0.5 ne para il 30%; con 1 il 40% |
+| `bonus.gol_x` | quante `×` vale un gol |
+| `bonus.serie_passo` | quanto cresce il gol quando ne arrivano di fila: con 1 il secondo gol di fila vale il doppio, il terzo il triplo, e così via; dopo una parata si riparte. Con 0 ogni gol vale uguale |
 | `condivisione.vincita_minima_x` | da quante `×` in su, dopo un giro, compare il bottone per condividere |
-| `obiettivi` | quello che la simulazione deve trovare: `ritorno` (quanta parte dei crediti giocati torna indietro, 0.95 = il 95%) con la sua `tolleranza`, `frequenza_vincita` (minimo e massimo dei giri in cui si vince qualcosa, tra 0 e 1) e `bonus_ogni_giri` (minimo e massimo: ogni quanti giri arrivano i rigori) |
+| `obiettivi` | quello che la simulazione deve trovare: `ritorno` (quanta parte dei crediti giocati torna indietro: 0.95 = il 95%, 2.18 = più del doppio, cioè in media il saldo sale) con la sua `tolleranza`, `frequenza_vincita` (minimo e massimo dei giri in cui si vince qualcosa, tra 0 e 1) e `bonus_ogni_giri` (minimo e massimo: ogni quanti giri arrivano i rigori) |
 | `taratura` | l'ultima simulazione riuscita: data, giri, seme, chi c'era sui rulli (`rosa`) e i numeri usciti. **La scrive `simula_slot.js --scrivi`**, non tu |
 
 **Come si vince.** Su ogni rullo escono tre giocatori diversi. Un giocatore
@@ -521,9 +523,12 @@ qualsiasi riga: su tre, quattro o tutti e cinque. Un tris che non parte dal
 primo rullo non paga. Due giocatori possono pagare nello stesso giro.
 
 **Come vanno i rigori.** Prima che compaiano i pallini il gioco ha già estratto
-dove si tufferà Savio (`bonus.tuffo`) e quanto vale il gol (`bonus.premi`): dopo
-la tua scelta non estrae più niente. Se tiri dove si tuffa, parata; altrimenti
-gol. Con i cinque pesi uguali Savio ne para uno su cinque, ovunque tiri.
+dove si tufferà Savio (`bonus.tuffo`) e se coprirà anche un secondo punto
+(`bonus.secondo_punto`): dopo la tua scelta non estrae più niente. Se tiri in un
+punto coperto, parata; altrimenti gol. Con i cinque pesi uguali para lo stesso
+numero di rigori ovunque tiri. Quanto vale il gol non si estrae: è
+`bonus.gol_x` volte il costo del giro, e sale con i gol di fila
+(`bonus.serie_passo`). Il valore si legge sopra la traversa prima di tirare.
 
 **Chi sta sui rulli** lo decide il sito da solo: i giocatori di `rosa.json` che
 sono stati presentati, hanno il numero in `simboli.busti` e un ruolo con un

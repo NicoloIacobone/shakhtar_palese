@@ -100,19 +100,26 @@ function prove() {
       (vincenti.length ? '  (' + vincenti.map(w => '#' + w[0] + ' su ' + w[1] + ' rulli').join(', ') + ')' : '') +
       (giusto ? '' : '   ATTESO: ' + JSON.stringify(atteso)));
   });
-  /* i rigori: il tuffo e' deciso prima, e la scelta non cambia niente di quello che era stato estratto */
+  /* i rigori: tutto e' deciso prima, e la scelta non cambia niente di quello che era stato estratto */
   const rng = generatore(7);
   let rigoriOk = true;
   for (let i = 0; i < 2000; i++) {
-    const rigore = gioco.preparaRigore(rng);
+    const serie = i % (gioco.rigori + 1);
+    const rigore = gioco.preparaRigore(rng, serie);
     const copia = JSON.stringify(rigore);
+    if (!Object.isFrozen(rigore) || !Object.isFrozen(rigore.copre)) { rigoriOk = false; }
+    if (rigore.copre[0] !== rigore.tuffo || rigore.copre.length < 1 || rigore.copre.length > 2 || new Set(rigore.copre).size !== rigore.copre.length) { rigoriOk = false; }
+    if (rigore.x !== gioco.valeGol(serie) || rigore.x !== slot.bonus.gol_x * (1 + slot.bonus.serie_passo * serie)) { rigoriOk = false; }
     for (const punto of gioco.punti) {
-      const e = gioco.tira(rigore, punto);
-      if (e.parata !== (punto === rigore.tuffo) || e.x !== (e.parata ? 0 : rigore.x) || JSON.stringify(rigore) !== copia) { rigoriOk = false; }
+      const e = gioco.tira(rigore, punto), parata = rigore.copre.includes(punto);
+      if (e.parata !== parata || e.x !== (parata ? 0 : rigore.x) || e.crediti !== e.x * gioco.costo || e.serie !== (parata ? 0 : serie + 1) ||
+          e.tuffo !== (parata ? punto : rigore.tuffo) || JSON.stringify(rigore) !== copia) { rigoriOk = false; }
     }
-    if (!Object.isFrozen(rigore)) { rigoriOk = false; }
   }
-  console.log('  ' + (rigoriOk ? '✓' : '✗') + ' rigori: 2.000 rigori preparati, tirati in tutti i punti: parata solo sul punto del tuffo, premio quello estratto prima');
+  console.log('  ' + (rigoriOk ? '✓' : '✗') + ' rigori: 2.000 rigori preparati, tirati in tutti i punti: parata solo sui punti coperti (decisi prima), il gol vale ' + slot.bonus.gol_x + '× per i gol di fila');
+  const max = gioco.massimo(), tuttiGol = Array.from({ length: gioco.rigori }, (_, k) => gioco.valeGol(k)).reduce((x, y) => x + y, 0);
+  if (max.bonus !== tuttiGol) { rigoriOk = false; }
+  console.log('  ' + (max.bonus === tuttiGol ? '✓' : '✗') + ' rigori: ' + gioco.rigori + ' gol su ' + gioco.rigori + ' valgono ' + Array.from({ length: gioco.rigori }, (_, k) => gioco.valeGol(k)).join(' + ') + ' = ' + tuttiGol + '×');
   /* stesso seme, stesso giro */
   const g1 = JSON.stringify(gioco.giro(generatore(99))), g2 = JSON.stringify(gioco.giro(generatore(99)));
   console.log('  ' + (g1 === g2 ? '✓' : '✗') + ' stesso seme, stesso giro');
@@ -152,10 +159,24 @@ function contoEsatto() {
   let pBonus = 0;
   for (let k = slot.scatter.rulli_per_bonus; k <= rulli; k++) { pBonus += comb(rulli, k) * Math.pow(q, k) * Math.pow(1 - q, rulli - k); }
   const tuffo = slot.bonus.tuffo, totTuffo = Object.values(tuffo).reduce((a, b) => a + b, 0);
-  const premi = slot.bonus.premi, premioMedio = premi.reduce((a, x) => a + x.x * x.peso, 0) / premi.reduce((a, x) => a + x.peso, 0);
+  /* Parata tirando in un punto: e' il punto di Savio, oppure (con probabilita' secondo_punto) e' il secondo che copre,
+     scelto alla pari tra gli altri. Poi quanto vale in media un bonus se ogni tiro e' parato con probabilita' P:
+     si segue quanti gol di fila ci sono prima di ogni tiro. */
+  const nPunti = gioco.punti.length, secondo = slot.bonus.secondo_punto;
+  const parataIn = k => { const w = tuffo[k] / totTuffo; return w + (nPunti > 1 ? secondo * (1 - w) / (nPunti - 1) : 0); };
+  const valeBonus = P => {
+    let fila = [1], x = 0;
+    for (let i = 0; i < slot.bonus.rigori; i++) {
+      const dopo = [0];
+      fila.forEach((pr, j) => { x += pr * (1 - P) * slot.bonus.gol_x * (1 + slot.bonus.serie_passo * j); dopo[j + 1] = (dopo[j + 1] || 0) + pr * (1 - P); dopo[0] += pr * P; });
+      fila = dopo;
+    }
+    return x;
+  };
   const perPunto = {};
-  gioco.punti.forEach(k => { perPunto[k] = { parata: tuffo[k] / totTuffo, ritorno: pBonus * slot.bonus.rigori * (1 - tuffo[k] / totTuffo) * premioMedio }; });
-  const aCaso = pBonus * slot.bonus.rigori * (1 - 1 / gioco.punti.length) * premioMedio;
+  gioco.punti.forEach(k => { perPunto[k] = { parata: parataIn(k), ritorno: pBonus * valeBonus(parataIn(k)) }; });
+  const parataMedia = gioco.punti.reduce((a, k) => a + parataIn(k), 0) / nPunti;
+  const aCaso = pBonus * valeBonus(parataMedia);
   const perLivello = {};
   simboli.forEach((s, i) => { perLivello[s.livello] = perLivello[s.livello] || { uno: 0, tutti: 0 }; perLivello[s.livello].uno = Math.pow(p[i], gioco.minimo(s.livello)); perLivello[s.livello].tutti += Math.pow(p[i], gioco.minimo(s.livello)); });
   return { base, pBonus, aCaso, perPunto, perLivello, pRullo: p };
@@ -172,18 +193,24 @@ function simula() {
   const perLivello = {}, perPunto = {};
   Object.keys(slot.vincite).forEach(l => { perLivello[l] = { giri: 0, x: 0, perRulli: {} }; });
   punti.forEach(p => { perPunto[p] = { tiri: 0, parate: 0, x: 0 }; });
+  const golPerBonus = new Array(gioco.rigori + 1).fill(0);
+  let bonusGiocati = 0, bonusPiuRicco = 0;
 
   function bonus() {
-    let x = 0;
+    let x = 0, serie = 0, gol = 0;
     for (let i = 0; i < gioco.rigori; i++) {
-      const rigore = gioco.preparaRigore(rng);                         // prima il portiere...
+      const rigore = gioco.preparaRigore(rng, serie);                  // prima il portiere...
       const scelta = punti[Math.floor(dito() * punti.length)];         // ...poi chi tira
       const esito = gioco.tira(rigore, scelta);
       perPunto[scelta].tiri++;
       if (esito.parata) { perPunto[scelta].parate++; }
       perPunto[scelta].x += esito.x;
       x += esito.x;
+      serie = esito.serie;
+      if (!esito.parata) { gol++; }
     }
+    golPerBonus[gol]++; bonusGiocati++;
+    if (x > bonusPiuRicco) { bonusPiuRicco = x; }
     return x;
   }
 
@@ -230,7 +257,7 @@ function simula() {
   return {
     ritorno: sTot / GIRI, eRitorno: errore(sTot, qTot), base: sBase / GIRI, eBase: errore(sBase, qBase), bonus: sBonus / GIRI, eBonus: errore(sBonus, qBonus),
     fv, eFv: errP(fv), fb, eFb: errP(fb), vincentiOBonus: vincentiOBonus / GIRI, massimoVisto, piuVincitori: piuVincitori / GIRI,
-    perLivello, perPunto, filaPiuLunga, dieciASecco: blocchiASecco / blocchi, partite, conBonus
+    perLivello, perPunto, filaPiuLunga, dieciASecco: blocchiASecco / blocchi, partite, conBonus, golPerBonus, bonusGiocati, bonusPiuRicco
   };
 }
 
@@ -268,14 +295,14 @@ function main() {
   const dentro = (v, a, b) => v >= a && v <= b;
   const esiti = [
     ['Ritorno complessivo', pc(r.ritorno) + ' ± ' + pc(r.eRitorno), pc(ob.ritorno, 0) + ' ± ' + pc(ob.tolleranza, 0), dentro(r.ritorno, ob.ritorno - ob.tolleranza, ob.ritorno + ob.tolleranza)],
-    ['  di cui dal gioco base', it(r.base * 100, 2) + ' ± ' + it(r.eBase * 100, 2) + ' punti', 'circa 60–65 punti', null],
-    ['  di cui dai rigori', it(r.bonus * 100, 2) + ' ± ' + it(r.eBonus * 100, 2) + ' punti', 'circa 30–35 punti', null],
+    ['  di cui dal gioco base', it(r.base * 100, 2) + ' ± ' + it(r.eBase * 100, 2) + ' punti', 'senza obiettivo', null],
+    ['  di cui dai rigori', it(r.bonus * 100, 2) + ' ± ' + it(r.eBonus * 100, 2) + ' punti', 'senza obiettivo', null],
     ['Giri con almeno una vincita', pc(r.fv) + ' ± ' + pc(r.eFv), 'tra ' + pc(ob.frequenza_vincita[0], 0) + ' e ' + pc(ob.frequenza_vincita[1], 0), dentro(r.fv, ob.frequenza_vincita[0], ob.frequenza_vincita[1])],
     ['Bonus', 'uno ogni ' + it(1 / r.fb, 2) + ' giri (' + it(1 / (r.fb + r.eFb), 2) + '–' + it(1 / (r.fb - r.eFb), 2) + ')', 'tra ' + ob.bonus_ogni_giri[0] + ' e ' + ob.bonus_ogni_giri[1], dentro(1 / r.fb, ob.bonus_ogni_giri[0], ob.bonus_ogni_giri[1])]
   ];
   esiti.forEach(x => riga(x[0], x[1], x[2] + (x[3] === null ? '' : x[3] ? '  ✓' : '  ✗ FUORI')));
 
-  console.log('\n  RIGORI PARATI, punto per punto (obiettivo: uguale ovunque). Contati tutti i rigori tirati, anche quelli delle partite piu\' sotto.\n');
+  console.log('\n  RIGORI PARATI, punto per punto (obiettivo: uguale ovunque). Contati tutti i rigori tirati, anche quelli delle partite piu\' sotto.\n  Savio copre il suo punto e, ' + pc(slot.bonus.secondo_punto, 0) + ' delle volte, un secondo.\n');
   const tuffo = slot.bonus.tuffo, pesiUguali = new Set(Object.values(tuffo)).size === 1;
   gioco.punti.forEach(k => {
     const x = r.perPunto[k], f = x.parate / x.tiri;
@@ -296,7 +323,9 @@ function main() {
 
   console.log('\n  SENZA OBIETTIVO\n');
   riga('Vincita piu\' alta possibile in un giro', it(max.giro) + '× il costo = ' + it(max.giro * gioco.costo) + ' crediti', '(in simulazione: ' + it(r.massimoVisto) + '×)');
-  riga('Vincita piu\' alta possibile nei rigori', it(max.bonus) + '× il costo = ' + it(max.bonus * gioco.costo) + ' crediti', '');
+  riga('Vincita piu\' alta possibile nei rigori', it(max.bonus) + '× il costo = ' + it(max.bonus * gioco.costo) + ' crediti', '(in simulazione: ' + it(r.bonusPiuRicco) + '×)');
+  riga('Gol per bonus (da 0 a ' + gioco.rigori + ')', r.golPerBonus.map((n, g) => g + ': ' + pc(n / r.bonusGiocati, 1)).join(' · '), '');
+  riga('Un bonus vale in media', it(r.bonus / r.fb, 1) + '× il costo', '');
   riga('Giri con vincita o bonus', pc(r.vincentiOBonus), '');
   riga('Giri con due o piu\' giocatori vincenti', pc(r.piuVincitori), '');
   riga('Dieci giri di fila senza vincere', pc(Math.pow(1 - r.fv, 10)) + ' (dal conto)', pc(r.dieciASecco) + ' misurato su blocchi di 10');

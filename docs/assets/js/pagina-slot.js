@@ -5,6 +5,11 @@
    - Il risultato si decide al tocco: gioco.giro(caso) restituisce griglia, vincite e bonus; il saldo scende subito;
      poi i rulli scorrono fino a QUELLA griglia e si fermano da sinistra a destra. Un secondo tocco li ferma subito
      sullo stesso risultato. Le facce che scorrono prima della fermata sono un riempitivo a rotazione, non un'estrazione.
+   - L'attesa del terzo stemma: quando gli stemmi gia' fermi sono uno meno di quelli che servono e resta almeno un
+     rullo, i rulli che girano ancora rallentano e si fermano uno alla volta, piano. Il risultato e' sempre quello
+     deciso al tocco. Come si muove un rullo dipende solo dai rulli gia' fermi, mai da quello che deve ancora uscire:
+     finche' il secondo stemma non e' fermo tutti i giri scorrono uguali, e chi aspetta dietro non cambia passo a
+     seconda di cosa sta per uscire davanti. Vedi "come scorrono i rulli".
    - Il caso arriva da un punto solo: caso(), su crypto.getRandomValues. Non c'e' Math.random in questo file.
    - Il saldo riparte da crediti.iniziali a ogni apertura e non si salva. Nella memoria del browser c'e' una sola
      chiave, "sp-slot", con il record (il saldo piu' alto mai raggiunto) e la preferenza dei suoni. Senza memoria
@@ -12,8 +17,9 @@
    - Suoni spenti finche' non si accendono; sintetizzati con Web Audio, nessun file. Il contesto audio nasce solo
      dentro un tocco, mai al caricamento.
    - Con "meno movimento" il risultato compare senza che niente scorra, e nei rigori niente vola.
-   - I rigori del bonus, SENZA TRUCCHI: gioco.preparaRigore(caso) decide dove si tuffa Savio e quanto vale il gol
-     prima che i pallini compaiano; gioco.tira(rigore, scelta) non riceve il caso e non puo' estrarre niente.
+   - I rigori del bonus, SENZA TRUCCHI: gioco.preparaRigore(caso, serie) decide prima che i pallini compaiano dove
+     si tuffa Savio e se copre anche un secondo punto; gioco.tira(rigore, scelta) non riceve il caso e non puo'
+     estrarre niente. Quanto vale il gol non e' estratto: dipende solo dai gol di fila, e si legge prima del tiro.
      Il bonus parte da un punto solo, rigori(), e il bottone grande lo accompagna: "Ai rigori", poi "Torna ai rulli".
    - Chi sta sui rulli lo decide SlotMotore.simboli(): qui gli si passano i presentati presi da SP.persone. */
 (function () {
@@ -138,6 +144,7 @@
   }
   function fissa(k, colonna) {
     var n = nastri[k];
+    if (n.getAnimations) { n.getAnimations().forEach(function (a) { a.onfinish = null; a.cancel(); }); }
     n.style.transition = 'none';
     n.style.transform = 'none';
     n.innerHTML = colonna.map(casella).join('');
@@ -206,32 +213,119 @@
     mostraConti();
     mostraBottone();
 
-    if (calmo()) { ferma(); return; }
-    var base = tempo('--sp-t-striscia'), passo = tempo('--sp-t-rilascio');
-    var curva = getComputedStyle(document.documentElement).getPropertyValue('--sp-curva').trim() || 'ease-out';
-    var giostra = gioco.simboli.map(function (s) { return s.numero; }).concat(M.STEMMA);
+    if (calmo() || !nastri[0].animate || !nastri[0].getAnimations) { ferma(); return; }   /* "meno movimento", o un browser senza queste animazioni: subito il risultato */
+    var t = tempi(), giostra = gioco.simboli.map(function (s) { return s.numero; }).concat(M.STEMMA);
+    g.giostra = giostra;
     nastri.forEach(function (n, k) {
       var prima = Array.prototype.map.call(n.children, function (c) { return c.outerHTML; }).join('');
-      var mezzo = '', quante = 3 * gioco.righe + 2 * gioco.righe * k, i;
-      for (i = 0; i < quante; i++) { mezzo += casella(giostra[(stato.giri * 5 + k * 3 + i) % giostra.length]); }
-      var lunghezza = gioco.righe + quante + n.children.length;
+      var dura = t.base + t.passo * k;                                         /* quando si ferma questo rullo */
+      var regime = Math.max(1, Math.round(VELOCITA * (dura - t.fermata) / 1000)), mezzo = '', i;
+      for (i = 0; i < regime; i++) { mezzo += casella(giostra[(stato.giri * 5 + k * 3 + i) % giostra.length]); }
       n.style.transition = 'none';
-      n.innerHTML = esito.griglia[k].map(casella).join('') + mezzo + prima;
+      n.innerHTML = g.esito.griglia[k].map(casella).join('') + mezzo + prima;
       Array.prototype.forEach.call(n.querySelectorAll('.slot-casella--vince'), function (c) { c.classList.remove('slot-casella--vince'); });
-      n.style.transform = 'translateY(' + (-100 * (lunghezza - gioco.righe) / lunghezza) + '%)';
-      void n.offsetHeight;
-      var ms = base + passo * k;
-      n.style.transition = 'transform ' + ms + 'ms ' + curva;
-      n.style.transform = 'translateY(0)';
-      g.timer.push(setTimeout(function () { fermaRullo(g, k); }, ms + 30));
+      corre(g, k, regime + gioco.righe, [
+        { caselle: regime, ms: dura - t.fermata, curva: 'linear' },
+        { caselle: gioco.righe, ms: t.fermata, curva: frenata(regime / (dura - t.fermata), t.fermata) }
+      ]);
     });
+  }
+
+  /* ---------- come scorrono i rulli ---------- */
+  /* Un nastro e' fatto cosi', dall'alto: le caselle del risultato, il riempitivo, le caselle di prima. Scende finche'
+     in finestra resta il risultato. Ogni rullo va a regime (VELOCITA caselle al secondo, uguale per tutti) e frena
+     solo nell'ultimo tratto, lungo quanto la finestra: finche' non frena, il suo risultato e' fuori dalla finestra.
+     I tempi sono quelli dei token: il primo rullo si ferma dopo --sp-t-striscia, ogni rullo dopo --sp-t-rilascio piu' tardi.
+     L'attesa: i rulli scendono a LENTA volte la velocita' e si fermano uno ogni due --sp-t-striscia. */
+  var VELOCITA = 25, LENTA = 0.3;
+  function tempi() {
+    var base = tempo('--sp-t-striscia'), passo = tempo('--sp-t-rilascio');
+    return { base: base, passo: passo, fermata: passo * 5 / 6, attesa: 2 * base };   /* la frenata comincia un attimo dopo che il rullo prima si e' fermato */
+  }
+  /* La curva di una frenata che comincia alla velocita' a cui il nastro stava andando (caselle al millisecondo) e
+     finisce da ferma, dopo `ms`, avendo fatto le caselle della finestra: cosi' tra regime e frenata non c'e' scatto. */
+  function frenata(velocita, ms) {
+    var pendenza = Math.min(3.3, Math.max(0.5, velocita * ms / gioco.righe));
+    return 'cubic-bezier(.3,' + (0.3 * pendenza).toFixed(3) + ',.4,1)';
+  }
+  function sposta(n, restano) { return 'translateY(' + (-100 * restano / n.children.length) + '%)'; }
+  /* Quante caselle mancano alla fine, lette da dove il nastro e' adesso sullo schermo. */
+  function restano(n) {
+    var m = /matrix\(([^)]+)\)/.exec(getComputedStyle(n).transform), y = m ? parseFloat(m[1].split(',')[5]) : 0;
+    var alta = n.getBoundingClientRect().height / n.children.length;
+    return alta > 0 ? Math.max(0, -y / alta) : 0;
+  }
+  /* corre(g, k, da, tratti): il nastro k parte a `da` caselle dalla fine e fa i tratti uno dopo l'altro
+     ({ caselle, ms, curva }). Se arriva in fondo, il rullo e' fermo. */
+  function corre(g, k, da, tratti, senzaFine) {
+    var n = nastri[k], tutto = tratti.reduce(function (a, x) { return a + x.ms; }, 0), passati = 0, manca = da;
+    var passi = [{ transform: sposta(n, da), offset: 0, easing: tratti[0].curva }];
+    tratti.forEach(function (x, i) {
+      passati += x.ms; manca -= x.caselle;
+      passi.push({ transform: sposta(n, Math.max(0, manca)), offset: i === tratti.length - 1 ? 1 : passati / tutto, easing: tratti[i + 1] ? tratti[i + 1].curva : 'linear' });
+    });
+    n.getAnimations().forEach(function (a) { a.onfinish = null; a.cancel(); });
+    n.style.transform = passi[passi.length - 1].transform;
+    var a = n.animate(passi, { duration: Math.max(1, tutto), fill: 'both' });
+    if (!senzaFine) { a.onfinish = function () { fermaRullo(g, k); }; }
+  }
+  /* Porta il nastro k ad avere circa `volute` caselle prima della fine, aggiungendo o togliendo riempitivo SOPRA la
+     finestra, dove non si vede: quello che c'e' in finestra non si sposta. Restituisce le caselle che restano davvero. */
+  function allunga(g, k, volute) {
+    var n = nastri[k], ora = restano(n), d = Math.round(volute - ora), i, html = '';
+    n.getAnimations().forEach(function (a) { a.onfinish = null; a.cancel(); });
+    if (ora < gioco.righe) { d = 0; }                                           /* il risultato sta gia' entrando in finestra: non si tocca niente */
+    else { d = Math.max(d, Math.ceil(gioco.righe - ora)); }                     /* sopra la finestra resta sempre tutto il risultato */
+    if (d > 0) {
+      for (i = 0; i < d; i++) { html += casella(g.giostra[(stato.giri * 7 + k * 5 + n.children.length + i) % g.giostra.length]); }
+      n.children[gioco.righe - 1].insertAdjacentHTML('afterend', html);
+    } else if (d < 0) {
+      for (i = 0; i < -d; i++) { n.removeChild(n.children[gioco.righe]); }
+    }
+    n.style.transform = sposta(n, ora + d);
+    return ora + d;
+  }
+  /* Dopo ogni rullo che si ferma da solo: si guarda SOLO quello che e' gia' fermo, e si decide come vanno gli altri. */
+  function dopoLaFermata(g, k) {
+    var serve = slot.scatter.rulli_per_bonus, fermi = 0, j, t = tempi(), lenta = VELOCITA * LENTA / 1000, veloce = VELOCITA / 1000;
+    for (j = 0; j < gioco.rulli; j++) { if (g.fermo[j] && g.esito.griglia[j].indexOf(M.STEMMA) >= 0) { fermi++; } }
+    var prima = !!g.attesa, adesso = serve > 1 && fermi === serve - 1 && k < gioco.rulli - 1;
+    g.attesa = adesso;
+    if (!adesso && !prima) { return; }
+    var svela = gioco.righe / lenta > 0 ? Math.min(t.attesa * 2 / 3, 2 * gioco.righe / lenta) : t.attesa / 2;   /* quanto dura l'ultimo tratto, lento */
+    for (j = k + 1; j < gioco.rulli; j++) {
+      if (g.fermo[j]) { continue; }
+      var turno = j - k, da, regime;
+      if (adesso && turno === 1) {
+        /* il prossimo: ancora un po' piano, poi il risultato entra lentamente in finestra */
+        da = allunga(g, j, gioco.righe + lenta * (t.attesa - svela));
+        regime = Math.max(0, da - gioco.righe);
+        corre(g, j, da, [
+          { caselle: regime, ms: Math.max(1, regime / lenta), curva: 'linear' },
+          { caselle: Math.min(da, gioco.righe), ms: svela, curva: frenata(lenta, svela) }
+        ]);
+      } else if (adesso) {
+        /* quelli dietro girano piano e aspettano il loro turno: non sanno ancora quando si fermano */
+        if (prima) { continue; }                                               /* stanno gia' girando piano */
+        da = allunga(g, j, gioco.righe + 1 + lenta * t.attesa * (turno + 0.5));
+        corre(g, j, da, [{ caselle: da - gioco.righe - 0.5, ms: (da - gioco.righe - 0.5) / lenta, curva: 'linear' }], true);
+      } else {
+        /* l'attesa e' finita (il terzo stemma e' uscito): gli altri riprendono e si fermano uno dopo l'altro, come sempre */
+        da = allunga(g, j, gioco.righe + veloce * Math.max(0, t.passo * turno - t.fermata));
+        regime = Math.max(0, da - gioco.righe);
+        corre(g, j, da, [
+          { caselle: regime, ms: Math.max(1, regime / veloce), curva: 'linear' },
+          { caselle: Math.min(da, gioco.righe), ms: t.fermata, curva: frenata(veloce, t.fermata) }
+        ]);
+      }
+    }
   }
   function fermaRullo(g, k) {
     if (corrente !== g || g.fermo[k]) { return; }
     g.fermo[k] = true;
     fissa(k, g.esito.griglia[k]);
     suono('fermo');
-    if (++g.fermi === gioco.rulli) { concludi(g); }
+    if (++g.fermi === gioco.rulli) { concludi(g); } else { dopoLaFermata(g, k); }
   }
   /* Secondo tocco, o "meno movimento": tutti i rulli subito sul risultato gia' deciso. */
   function ferma() {
@@ -274,7 +368,7 @@
   /* L'unico punto da cui parte. La vincita del giro e' gia' nel saldo; qui si aspetta il tocco su "Ai rigori".
      Se il giro ha speso gli ultimi crediti i rigori si tirano lo stesso: "crediti finiti" si guarda al ritorno. */
   function rigori() {
-    bonus = { fase: 'attesa', n: 0, rigore: null, esiti: [], gol: 0, crediti: 0, primato: false, occupato: false };
+    bonus = { fase: 'attesa', n: 0, rigore: null, serie: 0, esiti: [], gol: 0, crediti: 0, primato: false, occupato: false };
     mostraBottone();
   }
   function entraRigori() {
@@ -290,11 +384,12 @@
     mostraBottone();
     di('Scegli dove tirare. Savio ha già deciso dove si tuffa.');
   }
-  /* Savio decide QUI dove si tuffa e quanto vale il gol: prima che i pallini tornino e prima di ogni scelta.
-     Da qui al prossimo rigore il caso non viene piu' chiamato. */
+  /* Savio decide QUI dove si tuffa e se copre un secondo punto: prima che i pallini tornino e prima di ogni scelta.
+     Da qui al prossimo rigore il caso non viene piu' chiamato. Il gol vale di piu' se arriva dopo altri gol di fila
+     (b.serie): lo dice il motore, e si legge sopra la traversa prima di tirare. */
   function prossimoRigore() {
     var b = bonus;
-    b.rigore = gioco.preparaRigore(caso);
+    b.rigore = gioco.preparaRigore(caso, b.serie);
     b.n++;
     el.rigori.removeAttribute('data-tiro');
     el.rigori.removeAttribute('data-tuffo');
@@ -330,6 +425,7 @@
   function esitoRigore(b, esito) {
     if (bonus !== b) { return; }
     b.esiti.push(!esito.parata);
+    b.serie = esito.serie;
     if (!esito.parata) {
       b.gol++;
       b.crediti += esito.crediti;
@@ -415,11 +511,16 @@
         }).join('') + '</tr>';
     }).join('');
     var perBonus = slot.scatter.rulli_per_bonus, q = function (n) { return (QUANTI[n] || String(n)).toLowerCase(); };
+    /* quanto vale un gol: il primo, e i successivi se arrivano di fila (i numeri li da' il motore) */
+    var gol = function (serie) { return num(gioco.valeGol(serie) * gioco.costo); }, cresce = gioco.rigori > 2 && gioco.valeGol(1) > gioco.valeGol(0);
     el.come.innerHTML =
       '<div class="sp-titolo-sezione"><h2 class="sp-tenda">Come funziona</h2></div>' +
       '<div class="sp-vetro sp-pannello sp-su"><ol class="slot-regole">' +
         '<li>Un giro costa ' + num(gioco.costo) + ' crediti. Si vince con lo stesso giocatore su rulli vicini, partendo dal primo a sinistra: la riga non conta.</li>' +
-        '<li>Lo stemma su ' + q(perBonus) + ' rulli vale ' + q(gioco.rigori) + ' rigori contro Savio. Para dove gli pare, e lo decide prima che tiri tu.</li>' +
+        '<li>Lo stemma su ' + q(perBonus) + ' rulli vale ' + q(gioco.rigori) + ' rigori contro Savio. Decide dove buttarsi prima che tiri tu' +
+          (slot.bonus.secondo_punto > 0 ? ', e a volte copre due punti.' : '.') + '</li>' +
+        '<li>Un gol vale ' + gol(0) + ' crediti.' + (cresce ? ' Di fila valgono di più: il secondo ' + gol(1) + ', il terzo ' + gol(2) +
+          ' e così via. Dopo una parata si riparte da ' + gol(0) + '.' : '') + '</li>' +
         '<li>Si parte da ' + num(gioco.iniziali) + ' crediti a ogni apertura. Sono finti: non si comprano e non valgono niente. Resta solo il record.</li>' +
       '</ol></div>' +
       '<div class="sp-vetro sp-pannello sp-su"><table class="slot-tabella"><caption class="sp-nascosto">Quanti crediti paga ogni giocatore</caption>' +

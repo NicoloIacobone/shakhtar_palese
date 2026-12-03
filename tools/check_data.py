@@ -855,16 +855,11 @@ def _controlla_slot(d, numeri_rosa):
     bonus = sezione("bonus")
     vuole("bonus.rigori", bonus.get("rigori"), intero, "un numero intero")
     tuffo = tabella("bonus.tuffo", bonus.get("tuffo"), numero, "un numero")
-    premi = bonus.get("premi")
-    if not isinstance(premi, list) or not premi:
-        sbagliato("bonus.premi", premi, "una lista di { \"x\": …, \"peso\": … }")
-    else:
-        for i, pr in enumerate(premi, 1):
-            if not isinstance(pr, dict):
-                sbagliato(f"bonus.premi, voce {i}", pr, "un oggetto { \"x\": …, \"peso\": … }")
-                continue
-            vuole(f"bonus.premi, voce {i} → x", pr.get("x"), numero, "un numero")
-            vuole(f"bonus.premi, voce {i} → peso", pr.get("peso"), numero, "un numero")
+    secondo = bonus.get("secondo_punto")
+    if vuole("bonus.secondo_punto", secondo, numero, "un numero") and not (0 <= secondo <= 1):
+        errore(dove, f"'bonus.secondo_punto' e' una probabilita': deve stare tra 0 e 1, invece e' {secondo!r}")
+    vuole("bonus.gol_x", bonus.get("gol_x"), numero, "un numero")
+    vuole("bonus.serie_passo", bonus.get("serie_passo"), numero, "un numero")
 
     vuole("condivisione.vincita_minima_x", sezione("condivisione").get("vincita_minima_x"), numero, "un numero")
 

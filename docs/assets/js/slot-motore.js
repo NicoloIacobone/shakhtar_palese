@@ -10,8 +10,10 @@
      poi, con probabilita' scatter.probabilita_per_rullo, lo stemma prende il posto di una casella scelta a caso.
    - Si vince con lo stesso giocatore su rulli vicini partendo dal primo a sinistra, in qualunque riga.
    - Bonus: stemma su almeno scatter.rulli_per_bonus rulli. Lo stemma da solo non paga.
-   - Rigori SENZA TRUCCHI: preparaRigore(rng) estrae dove si tuffa il portiere e quanto vale il gol PRIMA della scelta
-     di chi tira. tira(rigore, scelta) non riceve rng: dopo la scelta non puo' estrarre piu' niente. */
+   - Rigori SENZA TRUCCHI: preparaRigore(rng, serie) estrae PRIMA della scelta di chi tira dove si tuffa il portiere e,
+     con probabilita' bonus.secondo_punto, un secondo punto che copre. Quanto vale il gol non si estrae: e' bonus.gol_x,
+     e cresce con i gol di fila (il secondo vale il doppio, il terzo il triplo...; dopo una parata si riparte).
+     tira(rigore, scelta) non riceve rng: dopo la scelta non puo' estrarre piu' niente. */
 (function (radice) {
   'use strict';
 
@@ -56,7 +58,11 @@
 
     var punti = Object.keys(slot.bonus.tuffo);
     var pesiTuffo = punti.map(function (p) { return slot.bonus.tuffo[p]; }), totaleTuffo = somma(pesiTuffo);
-    var premi = slot.bonus.premi, pesiPremi = premi.map(function (p) { return p.peso; }), totalePremi = somma(pesiPremi);
+    var rigoriBonus = slot.bonus.rigori;
+
+    /* Quante volte il costo vale il prossimo gol, dopo `serie` gol di fila: gol_x al primo, poi ogni gol di fila
+       aggiunge serie_passo volte gol_x (con serie_passo 1: per 2, per 3, per 4...). */
+    function valeGol(serie) { return slot.bonus.gol_x * (1 + slot.bonus.serie_passo * serie); }
 
     /* Quanti rulli servono per vincere con quel livello: la tabella "vincite" finisce sempre a tutti i rulli. */
     function minimo(livello) { return rulli - slot.vincite[livello].length + 1; }
@@ -112,36 +118,44 @@
     /* giro(rng) -> il risultato intero di un giro, deciso tutto qui. L'animazione lo mostra e basta. */
     function giro(rng) { return valuta(estrai(rng)); }
 
-    /* preparaRigore(rng) -> { tuffo, x }: dove si tuffera' il portiere e quante volte il costo vale il gol.
-       Si chiama PRIMA che chi tira scelga. L'oggetto non si puo' piu' cambiare. */
-    function preparaRigore(rng) {
-      var tuffo = punti[pesca(pesiTuffo, totaleTuffo, rng)];
-      var premio = premi[pesca(pesiPremi, totalePremi, rng)];
-      return Object.freeze({ tuffo: tuffo, x: premio.x });
+    /* preparaRigore(rng, serie) -> { tuffo, copre, serie, x }: il rigore, deciso tutto PRIMA che chi tira scelga.
+       tuffo: il punto del portiere. copre: i punti in cui para (il suo, e a volte un secondo, estratto qui).
+       serie: i gol di fila fatti fin qui in questo bonus (lo dice chi chiama: 0 al primo rigore e dopo una parata).
+       x: quante volte il costo vale il gol. L'oggetto non si puo' piu' cambiare, e nemmeno la lista dei punti. */
+    function preparaRigore(rng, serie) {
+      serie = serie > 0 ? Math.floor(serie) : 0;
+      var i = pesca(pesiTuffo, totaleTuffo, rng), copre = [punti[i]], altri;
+      if (rng() < slot.bonus.secondo_punto) {
+        altri = punti.filter(function (p, j) { return j !== i; });
+        if (altri.length) { copre.push(altri[Math.floor(rng() * altri.length)]); }
+      }
+      return Object.freeze({ tuffo: punti[i], copre: Object.freeze(copre), serie: serie, x: valeGol(serie) });
     }
 
     /* tira(rigore, scelta) -> l'esito. Non riceve rng: qui non si estrae niente.
-       Parata se la scelta e' il punto del tuffo, altrimenti gol e si incassa il premio. */
+       Parata se la scelta e' uno dei punti coperti, altrimenti gol e si incassa quello che il rigore valeva.
+       tuffo: dove va il portiere (sul pallone se para, sul suo punto se no). serie: i gol di fila dopo questo tiro. */
     function tira(rigore, scelta) {
       if (punti.indexOf(scelta) < 0) { throw new Error('slot: punto sconosciuto: ' + scelta); }
-      var parata = scelta === rigore.tuffo, x = parata ? 0 : rigore.x;
-      return { parata: parata, scelta: scelta, tuffo: rigore.tuffo, x: x, crediti: x * costo };
+      var parata = rigore.copre.indexOf(scelta) >= 0, x = parata ? 0 : rigore.x;
+      return { parata: parata, scelta: scelta, tuffo: parata ? scelta : rigore.tuffo, x: x, crediti: x * costo, serie: parata ? 0 : rigore.serie + 1 };
     }
 
     /* La vincita piu' alta possibile, ricavata dai dati (in multipli del costo).
        Un giro: i giocatori del primo rullo sono diversi e possono vincere tutti insieme su tutti i rulli; in quel caso
-       la griglia e' piena e il bonus non parte. Il bonus: tutti gol, ognuno con il premio piu' alto. */
+       la griglia e' piena e il bonus non parte. Il bonus: tutti gol, uno di fila all'altro. */
     function massimo() {
       var migliori = simboli.filter(function (s) { return s.peso > 0; }).map(function (s) {
         var t = slot.vincite[s.livello];
         return t[t.length - 1];
-      }).sort(function (a, b) { return b - a; }).slice(0, righe);
-      return { giro: somma(migliori), bonus: slot.bonus.rigori * Math.max.apply(null, premi.map(function (p) { return p.x; })) };
+      }).sort(function (a, b) { return b - a; }).slice(0, righe), tuttiGol = 0, k;
+      for (k = 0; k < rigoriBonus; k++) { tuttiGol += valeGol(k); }
+      return { giro: somma(migliori), bonus: tuttiGol };
     }
 
     return {
       simboli: simboli, perNumero: perNumero, rulli: rulli, righe: righe, costo: costo, iniziali: slot.crediti.iniziali,
-      punti: punti, rigori: slot.bonus.rigori, minimo: minimo,
+      punti: punti, rigori: rigoriBonus, minimo: minimo, valeGol: valeGol,
       estrai: estrai, valuta: valuta, giro: giro, preparaRigore: preparaRigore, tira: tira, massimo: massimo
     };
   };
