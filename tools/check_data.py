@@ -11,6 +11,8 @@ Verifica, per ogni file in data/:
   · che ogni immagine citata nei JSON esista davvero su disco;
   · che la classifica sia coerente (punti = 3*V + N, G = V+N+P, DR = GF-GS)
     e che combaci con i risultati del calendario per la nostra squadra.
+  · che i numeri della slot (slot.json) siano del tipo giusto e che ogni busto
+    sui rulli sia di un giocatore della rosa e abbia il suo file.
 
 Si lancia con:   ./.venv/bin/python tools/check_data.py
 
@@ -745,6 +747,210 @@ def controlla_media():
     print(f"{GRIGIO}  ·{FINE} media: {len(partite)} partite con link al Drive, {link} link")
 
 
+# ------------------------------------------------------------------ slot ---
+PUNTI_RIGORE = ("alto_sx", "alto_dx", "centro", "basso_sx", "basso_dx")
+CARTELLA_BUSTI = "assets/slot/giocatori"
+
+
+def _leggi_in_silenzio(nome):
+    """Come carica(), ma zitto: gli errori di questi file li dicono gia' i loro controlli."""
+    try:
+        with (DATA / nome).open(encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def controlla_slot(numeri_rosa):
+    """
+    data/slot.json: i numeri della slot (slot.html). Questo script gira anche su
+    GitHub prima di pubblicare i risultati del torneo, quindi gli ERRORI sono
+    pochi e solo per cio' che rompe la pagina:
+      · JSON rotto;
+      · un campo del tipo sbagliato (o che manca);
+      · una probabilita' fuori da 0-1;
+      · un numero in 'simboli.busti' che non e' in rosa, o senza il suo file.
+    Tutto il resto e' un AVVISO: un giocatore in rosa senza busto, i giocatori
+    sui rulli diversi da quelli dell'ultima taratura, i pesi del tuffo non
+    uguali, la 'taratura' che manca o e' scritta male (la riscrive il
+    simulatore). Qui non si rifanno i conti: quelli li fa, con il motore vero,
+    node tools/simula_slot.js --check
+    """
+    d = carica("slot.json")
+    if d is None:
+        return
+    try:
+        _controlla_slot(d, numeri_rosa)
+    except Exception as e:   # mai un'eccezione: su GitHub fermerebbe i risultati del torneo
+        avviso("slot.json", f"controllo interrotto a meta' ({type(e).__name__}: {e}): guarda il file a mano")
+
+
+def _controlla_slot(d, numeri_rosa):
+    dove = "slot.json"
+    if not isinstance(d, dict):
+        errore(dove, "mi aspettavo un oggetto { … } con crediti, griglia, simboli…")
+        return
+
+    def numero(v):
+        return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+    def intero(v):
+        return isinstance(v, int) and not isinstance(v, bool)
+
+    def sbagliato(percorso, v, cosa):
+        errore(dove, f"'{percorso}' deve essere {cosa}, invece " + ("manca" if v is None else f"e' {v!r}"))
+
+    def vuole(percorso, v, prova, cosa):
+        if prova(v):
+            return True
+        sbagliato(percorso, v, cosa)
+        return False
+
+    def sezione(nome):
+        v = d.get(nome)
+        if isinstance(v, dict):
+            return v
+        sbagliato(nome, v, "un oggetto { … }")
+        return {}
+
+    def tabella(percorso, v, prova, cosa):
+        """Un oggetto { nome: valore }: ritorna solo le voci giuste."""
+        if not isinstance(v, dict):
+            sbagliato(percorso, v, "un oggetto { … }")
+            return {}
+        return {k: x for k, x in v.items() if vuole(f"{percorso}.{k}", x, prova, cosa)}
+
+    # --- tipi: tutto quello che la pagina e il simulatore leggono ---
+    crediti = sezione("crediti")
+    vuole("crediti.iniziali", crediti.get("iniziali"), numero, "un numero")
+    vuole("crediti.costo_giro", crediti.get("costo_giro"), numero, "un numero")
+
+    griglia = sezione("griglia")
+    vuole("griglia.rulli", griglia.get("rulli"), intero, "un numero intero")
+    vuole("griglia.righe", griglia.get("righe"), intero, "un numero intero")
+
+    simboli = sezione("simboli")
+    busti = simboli.get("busti")
+    if not isinstance(busti, list):
+        sbagliato("simboli.busti", busti, "una lista di numeri di maglia")
+        busti = []
+    else:
+        for b in busti:
+            vuole("simboli.busti", b, intero, "una lista di numeri di maglia (interi): una voce")
+        busti = [b for b in busti if intero(b)]
+    portiere = simboli.get("portiere_bonus")
+    vuole("simboli.portiere_bonus", portiere, intero, "un numero di maglia")
+    livelli = tabella("simboli.livelli", simboli.get("livelli"), lambda v: isinstance(v, str) and v != "", "un testo")
+    pesi = tabella("simboli.pesi", simboli.get("pesi"), numero, "un numero")
+
+    scatter = sezione("scatter")
+    prob = scatter.get("probabilita_per_rullo")
+    if vuole("scatter.probabilita_per_rullo", prob, numero, "un numero") and not (0 <= prob <= 1):
+        errore(dove, f"'scatter.probabilita_per_rullo' e' una probabilita': deve stare tra 0 e 1, invece e' {prob!r}")
+    vuole("scatter.rulli_per_bonus", scatter.get("rulli_per_bonus"), intero, "un numero intero")
+
+    vincite = tabella("vincite", d.get("vincite"),
+                      lambda v: isinstance(v, list) and len(v) > 0 and all(numero(x) for x in v), "una lista di numeri")
+
+    bonus = sezione("bonus")
+    vuole("bonus.rigori", bonus.get("rigori"), intero, "un numero intero")
+    tuffo = tabella("bonus.tuffo", bonus.get("tuffo"), numero, "un numero")
+    premi = bonus.get("premi")
+    if not isinstance(premi, list) or not premi:
+        sbagliato("bonus.premi", premi, "una lista di { \"x\": …, \"peso\": … }")
+    else:
+        for i, pr in enumerate(premi, 1):
+            if not isinstance(pr, dict):
+                sbagliato(f"bonus.premi, voce {i}", pr, "un oggetto { \"x\": …, \"peso\": … }")
+                continue
+            vuole(f"bonus.premi, voce {i} → x", pr.get("x"), numero, "un numero")
+            vuole(f"bonus.premi, voce {i} → peso", pr.get("peso"), numero, "un numero")
+
+    vuole("condivisione.vincita_minima_x", sezione("condivisione").get("vincita_minima_x"), numero, "un numero")
+
+    obiettivi = sezione("obiettivi")
+    vuole("obiettivi.ritorno", obiettivi.get("ritorno"), numero, "un numero")
+    vuole("obiettivi.tolleranza", obiettivi.get("tolleranza"), numero, "un numero")
+    coppia = lambda v: isinstance(v, list) and len(v) == 2 and all(numero(x) for x in v)
+    fv = obiettivi.get("frequenza_vincita")
+    if vuole("obiettivi.frequenza_vincita", fv, coppia, "una coppia di numeri [minimo, massimo]") \
+            and not all(0 <= x <= 1 for x in fv):
+        errore(dove, f"'obiettivi.frequenza_vincita' sono due probabilita': devono stare tra 0 e 1, invece sono {fv!r}")
+    vuole("obiettivi.bonus_ogni_giri", obiettivi.get("bonus_ogni_giri"), coppia, "una coppia di numeri [minimo, massimo]")
+
+    # --- i busti: ognuno e' un giocatore della rosa e ha il suo file ---
+    # (se rosa.json non si e' letto, l'errore c'e' gia': niente cascata di errori qui)
+    for b in busti:
+        if numeri_rosa and b not in numeri_rosa:
+            errore(dove, f"'simboli.busti' → il numero {b} non e' in rosa.json")
+        if not (ROOT / CARTELLA_BUSTI / f"{b}.webp").exists():
+            errore(dove, f"'simboli.busti' → il numero {b} non ha il suo file {CARTELLA_BUSTI}/{b}.webp "
+                         f"(lo crea tools/importa_slot.py)")
+    if len(set(busti)) != len(busti):
+        avviso(dove, "'simboli.busti' ha un numero scritto due volte")
+
+    # --- da qui in giu' solo avvisi ---
+    senza_busto = sorted(n for n in numeri_rosa if n != portiere and n not in busti)
+    if senza_busto:
+        avviso(dove, "in rosa ma senza busto, quindi non sui rulli: "
+               + ", ".join(f"#{n} {numeri_rosa[n]}" for n in senza_busto)
+               + " — il busto lo porta tools/importa_slot.py (README, \"La slot\")")
+    if intero(portiere) and numeri_rosa and portiere not in numeri_rosa:
+        avviso(dove, f"'simboli.portiere_bonus' e' il numero {portiere}, che non e' in rosa.json: "
+                     f"nei rigori al posto della faccia compare il tondo con il numero")
+
+    for ruolo, livello in livelli.items():
+        if livello not in pesi or livello not in vincite:
+            avviso(dove, f"il livello '{livello}' (ruolo {ruolo}) non ha una voce in 'simboli.pesi' o in 'vincite'")
+
+    if tuffo and len(set(tuffo.values())) > 1:
+        avviso(dove, "i pesi di 'bonus.tuffo' non sono uguali: un punto della porta conviene piu' degli altri, "
+                     "e chi gioca puo' accorgersene")
+    if isinstance(bonus.get("tuffo"), dict) and set(bonus["tuffo"]) != set(PUNTI_RIGORE):
+        avviso(dove, "'bonus.tuffo' deve avere proprio i cinque punti " + ", ".join(PUNTI_RIGORE)
+               + ": la pagina disegna solo quelli")
+
+    # Chi sta sui rulli: la stessa regola del motore (M.simboli in assets/js/slot-motore.js) e la stessa idea di
+    # "presentato" del sito (card pubblicata, agganciata al numero). Serve solo a confrontarla con la taratura.
+    rosa = _leggi_in_silenzio("rosa.json") or {}
+    config = _leggi_in_silenzio("config.json") or {}
+    locandine = _leggi_in_silenzio("locandine.json") or {}
+    lista = rosa.get("giocatori") if isinstance(rosa, dict) else None
+    giocatori = [g for g in lista if isinstance(g, dict)] if isinstance(lista, list) else []
+    conf_rosa = config.get("rosa") if isinstance(config, dict) else None
+    solo_presentati = not (isinstance(conf_rosa, dict) and conf_rosa.get("mostra_solo_presentati") is False)
+    presentati = None
+    if solo_presentati:
+        lista = locandine.get("locandine") if isinstance(locandine, dict) else None
+        presentati = {l.get("numero") for l in (lista if isinstance(lista, list) else [])
+                      if isinstance(l, dict) and l.get("pubblicato") and intero(l.get("numero"))}
+    sui_rulli = sorted(g["numero"] for g in giocatori
+                       if intero(g.get("numero")) and g["numero"] in busti and g["numero"] != portiere
+                       and isinstance(g.get("ruolo"), str) and livelli.get(g["ruolo"])
+                       and (presentati is None or g["numero"] in presentati))
+
+    righe = griglia.get("righe")
+    if giocatori and intero(righe) and len(sui_rulli) < righe:
+        avviso(dove, f"sui rulli ci sono {len(sui_rulli)} giocatori e le righe sono {righe}: "
+                     f"la pagina non parte finche' non ce ne sono almeno {righe}")
+
+    comando = "node tools/simula_slot.js --scrivi"
+    taratura = d.get("taratura")
+    rosa_tarata = taratura.get("rosa") if isinstance(taratura, dict) else None
+    if not isinstance(rosa_tarata, list) or not rosa_tarata:
+        avviso(dove, f"manca la 'taratura' (o la sua 'rosa'): lancia la simulazione, {comando}")
+    elif giocatori and rosa_tarata != sui_rulli:
+        dentro = [f"#{n}" for n in sui_rulli if n not in rosa_tarata]
+        fuori = [f"#{n}" for n in rosa_tarata if n not in sui_rulli]
+        cosa = "; ".join(x for x in ("entrati " + " ".join(dentro) if dentro else "",
+                                     "usciti " + " ".join(fuori) if fuori else "") if x) or "ordine diverso"
+        avviso(dove, f"sui rulli non ci sono piu' i giocatori dell'ultima taratura ({cosa}): "
+                     f"rilancia la simulazione, {comando}")
+
+    print(f"{GRIGIO}  ·{FINE} slot: {len(busti)} busti, {len(sui_rulli)} giocatori sui rulli"
+          + (f", taratura del {taratura.get('data')}" if isinstance(taratura, dict) and taratura.get("data") else ""))
+
+
 # ----------------------------------------------------- file del sito ------
 def controlla_file_sito():
     """Le pagine e le immagini fisse che il sito da' per scontate."""
@@ -753,13 +959,16 @@ def controlla_file_sito():
         "tornei.html", "storia.html", "contatti.html", "404.html",
         "sponsor.html", "maglia.html", "privacy.html",
         ".nojekyll", "manifest.json", "robots.txt", "sitemap.xml",
-        "giocatore.html", "altro.html",
+        "giocatore.html", "altro.html", "slot.html",
         # il sito: foglio di stile e comportamenti del design system (identici al sistema), aggiunte del sito,
         # funzioni comuni, stemma e tessuto del fondo
         "assets/css/bundle.css", "assets/css/sito.css",
         "assets/js/bundle.js", "assets/js/sito.js",
         "assets/img/stemma-colori-512.png", "assets/img/drappo-pesca-azzurro.webp",
         "assets/fonts/big-shoulders-display-latin.woff2",
+        # la slot: stile, motore (lo usa anche tools/simula_slot.js), pagina, e le due immagini di Savio per i rigori
+        "assets/css/slot.css", "assets/js/slot-motore.js", "assets/js/pagina-slot.js",
+        "assets/slot/savio-testa.webp", "assets/slot/savio-busto.webp",
         # il pannello locale (admin/) usa ancora il foglio di stile e lo script del sito di prima
         "assets/css/style.css",
         # il simulatore 3D della maglia e le sue texture
@@ -826,6 +1035,7 @@ def main():
     controlla_maglia()
     controlla_media()
     controlla_dettagli()
+    controlla_slot(numeri)
     controlla_file_sito()
     controlla_versioni_asset()
 

@@ -1,0 +1,223 @@
+/* Shakhtar Palese · la slot (slot.html). Lo carica solo quella pagina, dopo bundle.css e sito.css.
+   Usa solo i token e i pezzi del sistema: vetro, finestre, bottone nero, bottone tondo, condividi. Nessun token nuovo.
+
+   Dove questa pagina va oltre il design system (ordini di Nicolo' nel prompt della slot, 2 dicembre 2026):
+   1. Finestre nuove. Il sistema dice di non farne altre: qui Saldo, Vincita e Record sono tre finestre con le classi
+      del conto alla rovescia della home (sp-conto__casella sp-finestra), e il bottone condividi e' una finestra come li'.
+   2. Condividi fuori da partita e giocatore: compare solo quando c'e' qualcosa da mandare.
+   3. Lo stemma da solo sotto i 96 px: sui rulli sta in una casella, senza il nome accanto.
+   4. Un quinto riquadro nella pagina Altro e una quinta voce a destra nell'header: il sistema ne disegna quattro.
+      Il riquadro "Slot" e' scritto in altro.html, con il suo simbolo (rulli con la leva): li' Maglia non e' piu' il
+      riquadro grande, sono quattro riquadri uguali e Contatti a fascia (scelta di Nicolo', 3 dicembre 2026).
+      Perche' le cinque voci stiano nell'header a 1024 px c'e' l'aggiunta 19 di sito.css.
+   Le caselle dei rulli sono bianche piene, non di vetro: niente vetro dentro il vetro.
+
+   Movimento: solo transform e opacity, con la curva e i tempi dei token. La durata di ogni rullo la compone
+   pagina-slot.js dai token (--sp-t-striscia per il primo, piu' --sp-t-rilascio per ogni rullo dopo); nei rigori
+   pallone e Savio si muovono insieme in --sp-t-comparsa.
+   Con "meno movimento" bundle.css spegne tutte le transizioni e pagina-slot.js non aspetta nessun volo: Savio e il
+   pallone compaiono gia' al loro posto. C'e' un solo @keyframes, il salto di Savio al centro: lo spegne questo file.
+
+   La griglia e' 5 rulli per 3 righe (data/slot.json, "griglia"): se cambia, cambiano i tre "5 / 3" e "1 / 3" qui sotto. */
+
+.slot [hidden]{display:none !important}
+
+/* ---------- il gioco: tutto in uno schermo ---------- */
+.slot-gioco{display:flex;flex-direction:column;gap:var(--spazio-2);padding-top:var(--spazio-2)}
+.slot-testa{display:flex;align-items:center;justify-content:space-between;gap:var(--spazio-2);min-height:44px}
+.slot-suoni{color:var(--testo-tenue)}
+.slot-suoni[aria-pressed="true"]{background:var(--nero);color:var(--su-nero)}
+
+.slot-scheda{padding:8px}
+.slot-campo{position:relative}
+/* I rulli sono larghi quanto la scheda, ma mai piu' alti dello spazio che resta tra header e barra: su uno schermo
+   basso (il browser interno di Instagram) si restringono loro, e saldo, bottone e riga "gioco gratuito" restano visibili.
+   432 px = header 56 + barra 61 + il resto del gioco (titolo, riga dell'esito, finestre, bottone, riga finale, margini). */
+.slot-rulli,.slot-rigori{aspect-ratio:5 / 3;margin-inline:auto;
+  width:min(100%,calc((100vh - 432px - env(safe-area-inset-bottom,0px)) * 5 / 3));
+  width:min(100%,calc((100dvh - 432px - env(safe-area-inset-bottom,0px)) * 5 / 3));
+  min-width:150px}
+.slot-rulli{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+/* Ogni rullo e' un contenitore: il numero di maglia si misura sulla larghezza della casella (cqw). */
+.slot-rullo{container-type:inline-size;aspect-ratio:1 / 3;overflow:hidden}
+.slot-nastro{display:flex;flex-direction:column}
+/* La casella e' un quadrato vuoto e il suo riquadro bianco ci sta dentro in posizione assoluta: cosi' e' la larghezza
+   del rullo a decidere l'altezza, mai l'immagine. */
+.slot-casella{position:relative;flex:none;aspect-ratio:1;min-height:0;transition:opacity var(--sp-t-rilascio) var(--sp-curva)}
+.slot-casella__in{position:absolute;inset:2px;border-radius:var(--raggio-piccolo);background:var(--superficie);overflow:hidden}
+.slot-casella__in::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 3px var(--arancio);opacity:0;
+  transition:opacity var(--sp-t-rilascio) var(--sp-curva);pointer-events:none}
+/* Il busto intero, all'84% della casella e appoggiato in basso a sinistra: cosi' l'angolo in alto a destra resta
+   libero per il numero di maglia, che non copre nessuno (misurato sui 14 busti in una casella da 61 px, con il
+   numero a 20 px). Quando la casella e' piu' piccola il numero scende con lei (32cqw), per restare nello stesso
+   angolo: sotto i 62 px di casella va quindi sotto i 20 px del sistema, per non coprire le facce. */
+.slot-casella img{position:absolute;left:0;bottom:0;width:84%;height:84%;object-fit:contain}
+.slot-casella--stemma img{inset:0;width:100%;height:100%;padding:10%}
+.slot-casella__numero{position:absolute;top:2px;right:2px;padding:1px 3px 0;
+  font-family:var(--font-display);font-weight:800;font-size:20px;font-size:min(20px,32cqw);line-height:1;font-variant-numeric:tabular-nums}
+/* Se il busto non si carica: il numero in un tondo, e il simbolo resta in gioco. */
+.slot-casella__tondo{position:absolute;inset:14%;display:flex;align-items:center;justify-content:center;border-radius:var(--raggio-tondo);
+  background:var(--segnaposto);color:var(--segnaposto-testo);font-family:var(--font-display);font-weight:800;font-size:24px;font-size:min(24px,40cqw);line-height:1;font-variant-numeric:tabular-nums}
+/* Dopo un giro che paga: le caselle vincenti con il filo arancione, le altre attenuate. */
+.slot-rulli--esito .slot-casella{opacity:.38}
+.slot-rulli--esito .slot-casella--vince{opacity:1}
+.slot-casella--vince .slot-casella__in::after{opacity:1}
+
+/* Crediti finiti: un riquadro bianco al posto dei rulli, che intanto non si vedono. */
+.slot-campo:has(.slot-finiti:not([hidden])) .slot-rulli{visibility:hidden}
+.slot-finiti{position:absolute;inset:2px;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--spazio-2);
+  padding:var(--spazio-3);border-radius:var(--raggio-piccolo);background:var(--superficie);text-align:center}
+.slot-finiti p{color:var(--testo-tenue)}
+.slot-finiti .sp-bottone{padding:0 28px}
+
+/* ---------- i rigori del bonus ---------- */
+/* La scena sta sopra i rulli e ha la loro misura (stessa formula di larghezza, qui sopra): niente si sposta.
+   I rulli intanto non si vedono, come con "crediti finiti". */
+.slot-campo:has(.slot-rigori:not([hidden])) .slot-rulli{visibility:hidden}
+.slot-rigori{position:absolute;top:0;left:0;right:0}
+/* Il disegno della porta misura 323 x 190, cioe' 1,7 a 1; il riquadro dei rulli e' 5 a 3. La scena e' quindi larga
+   il 102% del riquadro (1% fuori per parte, dove non c'e' disegnato niente): cosi' tutte le percentuali qui sotto sono
+   le misure del disegno, x su 323 e y su 190.
+   La scena taglia quello che esce: gli strati di Savio e del pallone sono grandi quanto lei e si spostano interi,
+   e senza taglio quello che va a destra allargherebbe la pagina. Di disegnato, fuori, non finisce mai niente. */
+.slot-scena{position:absolute;inset:0 -1%;overflow:hidden;overflow:clip}
+.slot-porta{position:absolute;inset:0;width:100%;height:100%}
+.slot-porta path{vector-effect:non-scaling-stroke}
+.slot-porta__rete{stroke:var(--griglia);stroke-width:1}
+.slot-porta__linea{stroke:var(--testo-tenue);stroke-width:1.8}
+.slot-porta__pali{stroke:var(--testo);stroke-width:4}
+.slot-porta__dischetto{fill:var(--testo-tenue)}
+
+/* Savio e il pallone stanno ognuno in uno strato grande quanto la scena. Lo strato si sposta (le percentuali di
+   translate sono misure della scena), la figura dentro ruota. Savio si muove sempre intero: la testa e' una foto
+   vera, e si sposta e ruota solo con tutto il resto. Non si specchia mai: a sinistra ruota da una parte, a destra dall'altra. */
+.slot-strato{position:absolute;inset:0;pointer-events:none}
+.slot-savio{position:absolute;left:32.88%;top:22.11%;width:34.24%;height:62.1%;overflow:visible}   /* alto 118 su 190, i piedi sulla linea */
+.slot-savio path,.slot-savio circle{stroke-width:1.8;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.slot-savio .t{fill:var(--nero);stroke:var(--nero)}
+.slot-savio .g{fill:var(--superficie);stroke:var(--testo)}
+.slot-savio .o{fill:var(--arancio);stroke:none}
+.slot-savio__sx{transform-origin:40px 78px}
+.slot-savio__dx{transform-origin:110px 78px}
+/* Se la testa non si carica: il numero di maglia in un tondo, come sui rulli. */
+.slot-savio__tondo circle{fill:var(--segnaposto);stroke:none}
+.slot-savio__tondo text{fill:var(--segnaposto-testo);font-family:var(--font-display);font-weight:800;font-size:26px}
+.slot-palla{position:absolute;left:46.9%;top:87.37%;width:6.2%;height:auto;aspect-ratio:1;overflow:visible;
+  fill:none;stroke:var(--testo);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.slot-palla circle{fill:var(--superficie)}
+
+/* Il tiro. Pallone e Savio partono insieme e ci mettono lo stesso tempo. Le transizioni ci sono solo durante il tiro:
+   quando si prepara il rigore dopo, tutto torna al suo posto di colpo. */
+.slot-rigori--tiro .slot-strato,.slot-rigori--tiro .slot-savio,.slot-rigori--tiro .slot-palla,
+.slot-rigori--tiro .slot-savio__sx,.slot-rigori--tiro .slot-savio__dx{transition:transform var(--sp-t-comparsa) var(--sp-curva)}
+/* il pallone arriva sul pallino scelto (dal dischetto, 161,5 e 176, al centro del pallino).
+   Sta SOTTO Savio (in slot.html viene prima): nei tiri di lato gli passa dietro, e la faccia non la copre mai.
+   Solo nel tiro al centro sta sopra, perche' li' arriva sul petto: sale dritto e dalla faccia non passa. */
+.slot-rigori[data-tiro="centro"] .slot-strato--palla{z-index:1}
+.slot-rigori[data-tiro] .slot-palla{transform:scale(.8)}
+.slot-rigori[data-tiro="alto_sx"] .slot-strato--palla{transform:translate(-26.47%,-65.26%)}
+.slot-rigori[data-tiro="alto_dx"] .slot-strato--palla{transform:translate(26.47%,-65.26%)}
+.slot-rigori[data-tiro="centro"] .slot-strato--palla{transform:translate(0,-30.53%)}
+.slot-rigori[data-tiro="basso_sx"] .slot-strato--palla{transform:translate(-26.47%,-22.11%)}
+.slot-rigori[data-tiro="basso_dx"] .slot-strato--palla{transform:translate(26.47%,-22.11%)}
+/* Savio si butta: lo strato lo porta, lui si inclina e alza le braccia (le braccia sono disegnate: la foto no).
+   In alto arriva sul pallino con il guanto di sopra, in basso con quello di sotto e la testa in giu'.
+   Gli spostamenti sono calcolati perche' il guanto si fermi appoggiato al pallone, 11 misure prima del centro del
+   pallino lungo il braccio: se cambia un pallino, o un angolo, vanno rifatti. */
+.slot-rigori[data-tuffo] .slot-savio__sx{transform:rotate(45deg)}
+.slot-rigori[data-tuffo] .slot-savio__dx{transform:rotate(-45deg)}
+.slot-rigori[data-tuffo="alto_sx"] .slot-strato--savio{transform:translate(-18.11%,-3.73%)}
+.slot-rigori[data-tuffo="alto_sx"] .slot-savio{transform:rotate(-80deg)}
+.slot-rigori[data-tuffo="alto_dx"] .slot-strato--savio{transform:translate(18.11%,-3.73%)}
+.slot-rigori[data-tuffo="alto_dx"] .slot-savio{transform:rotate(80deg)}
+.slot-rigori[data-tuffo="basso_sx"] .slot-strato--savio{transform:translate(-18.11%,-4.69%)}
+.slot-rigori[data-tuffo="basso_sx"] .slot-savio{transform:rotate(-100deg)}
+.slot-rigori[data-tuffo="basso_dx"] .slot-strato--savio{transform:translate(18.11%,-4.69%)}
+.slot-rigori[data-tuffo="basso_dx"] .slot-savio{transform:rotate(100deg)}
+/* al centro resta dov'e', con un piccolo salto */
+@keyframes slot-salto{45%{transform:translateY(-7%)}}
+.slot-rigori--tiro[data-tuffo="centro"] .slot-strato--savio{animation:slot-salto var(--sp-t-comparsa) var(--sp-curva)}
+@media (prefers-reduced-motion:reduce){
+  .slot-rigori--tiro[data-tuffo="centro"] .slot-strato--savio{animation:none}
+}
+
+/* Sopra la traversa: a che rigore siamo, quanto vale il gol, com'e' andata fin qui. */
+.slot-rigori__testa{position:absolute;top:0;left:9.29%;right:9.29%;height:12.63%;display:flex;align-items:center;justify-content:space-between;gap:var(--spazio-2);
+  font-size:13px;line-height:1;white-space:nowrap}
+.slot-rigori__testa b{font-weight:700}
+.slot-rigori__vale{color:var(--testo-tenue)}
+.slot-segni{display:flex;gap:var(--spazio-1)}
+.slot-segno{width:10px;height:10px;border-radius:var(--raggio-tondo);box-shadow:inset 0 0 0 1.5px var(--griglia)}
+.slot-segno--gol{background:var(--testo);box-shadow:none}
+.slot-segno--parata{box-shadow:inset 0 0 0 1.5px var(--testo)}
+
+/* I cinque pallini: bottoni veri da 44 px, con il tondo disegnato piu' piccolo dentro. Quello al centro sta sul petto
+   di Savio, sotto la faccia. */
+.slot-pallino{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border:0;background:none;display:flex;align-items:center;justify-content:center;
+  border-radius:var(--raggio-tondo);touch-action:manipulation;transition:opacity var(--sp-t-rilascio) var(--sp-curva)}
+.slot-pallino::before{content:"";width:24px;height:24px;border-radius:inherit;background:var(--superficie);box-shadow:inset 0 0 0 2px var(--testo);
+  transition:transform var(--sp-t-rilascio) var(--sp-curva)}
+.slot-pallino:hover::before{transform:scale(1.14)}
+.slot-pallino:active::before{transform:scale(.9);transition-duration:var(--sp-t-premi)}
+.slot-pallino[data-punto="alto_sx"]{left:23.53%;top:27.37%}     /* 76 e 52 */
+.slot-pallino[data-punto="alto_dx"]{left:76.47%;top:27.37%}     /* 247 e 52 */
+.slot-pallino[data-punto="centro"]{left:50%;top:62.11%}         /* 161,5 e 118 */
+.slot-pallino[data-punto="basso_sx"]{left:23.53%;top:70.53%}    /* 76 e 134 */
+.slot-pallino[data-punto="basso_dx"]{left:76.47%;top:70.53%}    /* 247 e 134 */
+.slot-rigori--tiro .slot-pallino{opacity:0;pointer-events:none}
+
+/* Il riepilogo: un riquadro bianco al posto della porta, con il busto di Savio intero. */
+.slot-riepilogo{position:absolute;inset:2px;display:flex;align-items:center;justify-content:center;gap:var(--spazio-3);padding:var(--spazio-3);
+  border-radius:var(--raggio-piccolo);background:var(--superficie)}
+.slot-riepilogo__foto{flex:none;width:34%;max-width:132px}
+.slot-riepilogo__foto img{display:block;width:100%;height:auto}
+.slot-riepilogo p{color:var(--testo-tenue)}
+
+.slot-esito{display:flex;align-items:center;gap:var(--spazio-2);min-height:48px;margin-top:4px;padding-left:6px}
+.slot-esito p{flex:1;min-width:0;font-weight:600;line-height:1.25;text-wrap:pretty}
+
+.slot-conti{display:flex;gap:10px}
+.slot-conti > *{flex-basis:0;min-width:0}
+.slot-conti b.slot-lungo{font-size:26px}
+
+.slot-gira{width:100%;min-height:64px;touch-action:manipulation;
+  font-family:var(--font-display);font-weight:800;text-transform:uppercase;letter-spacing:.01em;font-size:28px;line-height:1}
+.slot-gira__costo{font-family:var(--font-testo);font-weight:600;font-size:15px;text-transform:none;letter-spacing:0;opacity:.72}
+.slot-gira:disabled{opacity:.45;cursor:default}
+.slot-gira:disabled:active{transform:none}
+
+.slot-gratis{color:var(--testo-tenue);font-size:13px;text-align:center;text-wrap:balance}
+
+/* Schermo basso (un telefono piccolo dentro il browser di Instagram): il titolo resta solo per i lettori di schermo e
+   l'interruttore dei suoni scende accanto alla riga "gioco gratuito". Sono 44 px in piu' per i rulli. */
+@media (max-height:620px){
+  @container sp (max-width:1023.98px){
+    .slot-gioco{flex-direction:row;flex-wrap:wrap;align-items:center}
+    .slot-gioco > *{flex:0 0 100%}
+    .slot-gioco > .slot-gratis{flex:1 1 0;order:9;text-align:left}
+    .slot-gioco > .slot-testa{flex:0 0 auto;order:10;min-height:0}
+    .slot-testa h1{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+    .slot-rulli,.slot-rigori{width:min(100%,calc((100vh - 388px - env(safe-area-inset-bottom,0px)) * 5 / 3));width:min(100%,calc((100dvh - 388px - env(safe-area-inset-bottom,0px)) * 5 / 3))}
+  }
+}
+
+/* ---------- come funziona ---------- */
+.slot-regole{list-style:none;margin:0;padding:0}
+.slot-regole li{padding:10px 0;border-top:1px solid var(--linea)}
+.slot-regole li:first-child{border-top:0}
+.slot-tabella{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.slot-tabella th{font-weight:600;font-size:13px;color:var(--testo-tenue);text-align:right;padding:8px 0 6px;white-space:nowrap}
+.slot-tabella th:first-child{text-align:left}
+.slot-tabella td{padding:9px 0 9px 10px;border-top:1px solid var(--linea);text-align:right;vertical-align:top;
+  font-family:var(--font-display);font-weight:800;font-size:22px;line-height:1.1;white-space:nowrap}
+.slot-tabella td:first-child{padding-left:0;text-align:left;white-space:normal;font-family:var(--font-testo);font-weight:400;font-size:inherit;line-height:1.35}
+.slot-tabella td.slot-tabella__testo{font-family:var(--font-testo);font-weight:600;font-size:inherit;line-height:1.35;white-space:normal}
+.slot-tabella .sp-tenue{display:block}
+
+/* ---------- schermo largo: il gioco nella colonna stretta, "Come funziona" accanto ---------- */
+@container sp (min-width:1024px){
+  .slot-gioco{padding-top:0}
+  /* 468 px = header 79 + margine sopra 40 + il resto del gioco; qui la barra non c'e' */
+  .slot-rulli,.slot-rigori{width:min(100%,calc((100vh - 468px) * 5 / 3));width:min(100%,calc((100dvh - 468px) * 5 / 3))}
+  .slot-conti b.slot-lungo{font-size:30px}
+}

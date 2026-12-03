@@ -151,12 +151,14 @@ shakhtar_palese/
 │   ├── sync_media.py         ← legge dal Drive i link a highlights e foto (lo lancia GitHub)
 │   ├── check_data.py         ← valida tutti i JSON
 │   ├── versiona_asset.py     ← aggiorna i ?v=... di CSS e JS nelle pagine
-│   └── make_icons.py         ← rigenera logo e icone dallo stemma ufficiale
+│   ├── make_icons.py         ← rigenera logo e icone dallo stemma ufficiale
+│   ├── importa_slot.py       ← porta nel sito i busti della slot (vedi "La slot")
+│   └── simula_slot.js        ← gioca la slot milioni di volte e ne misura i numeri (Node)
 ├── foto_presentazione/       ← le card generate con l'IA (non versionata)
 └── docs/                     ← IL SITO: è l'unica cartella che GitHub Pages pubblica
     ├── index.html  tornei.html (Partite)  rosa.html  giocatore.html
     ├── statistiche.html  altro.html  maglia.html  sponsor.html
-    ├── storia.html  contatti.html  privacy.html  404.html
+    ├── storia.html  contatti.html  slot.html  privacy.html  404.html
     ├── CNAME  manifest.json  robots.txt  sitemap.xml  .nojekyll
     ├── assets/
     │   ├── css/bundle.css    ← il design system, copiato identico: NON si tocca
@@ -165,6 +167,9 @@ shakhtar_palese/
     │   ├── js/bundle.js      ← i comportamenti del design system: NON si tocca
     │   ├── js/sito.js        ← le funzioni comuni (dati, schede, footer, targa…)
     │   ├── js/pagina-*.js    ← uno script per pagina
+    │   ├── css/slot.css      ← lo stile della slot: lo carica solo slot.html
+    │   ├── js/slot-motore.js ← le regole della slot, senza pagina: le usano il sito e il simulatore
+    │   ├── slot/             ← i busti dei rulli (giocatori/<numero>.webp) e le due immagini di Savio
     │   ├── img/              ← stemma, icone, copertina social, tessuto, foto della Storia
     │   ├── stemmi/           ← gli stemmi delle avversarie (<nome>.png)
     │   ├── sponsor/          ← i loghi degli sponsor per il sito
@@ -255,6 +260,80 @@ naviga a Google a ogni visita, e allora servirebbe il banner del consenso.
 > visitato il sito può vederne la versione vecchia per una decina di minuti.
 > Non vale per `docs/data/maglia.json`, che viene chiesto con `no-cache` come tutti
 > gli altri dati: la disposizione dei loghi si aggiorna subito.
+
+### La slot
+
+`slot.html` è un gioco gratuito: cinque rulli con i busti della rosa e, quando
+escono tre stemmi, cinque rigori contro Savio. I crediti sono finti: non si
+compra niente e non si vince niente, e la pagina lo dice sempre, sotto il
+bottone. Ci si arriva da Altro e dall'header; in home non c'è nessun richiamo.
+È l'unica pagina senza la striscia degli sponsor, di proposito.
+
+| Dove | Cosa c'è |
+|---|---|
+| `docs/data/slot.json` | **Tutti i numeri del gioco**: crediti, pesi, premi, rigori. La guida campo per campo è in `docs/data/README.md` |
+| `docs/assets/js/slot-motore.js` | Le regole: chi sta sui rulli, come si estrae un giro, quanto paga, come va un rigore. Non sa niente della pagina, così lo stesso file lo usano il sito e il simulatore |
+| `docs/assets/js/pagina-slot.js`, `docs/assets/css/slot.css` | La pagina: rulli, rigori, suoni, record |
+| `docs/assets/slot/` | I busti convertiti (`giocatori/<numero>.webp`) e le due immagini di Savio |
+| `tools/importa_slot.py`, `tools/simula_slot.js` | I due strumenti qui sotto |
+
+**Chi sta sui rulli.** Un giocatore è un simbolo se è in `rosa.json`, è già
+stato presentato (come nel resto del sito), ha il busto e il suo ruolo ha un
+livello in `slot.json`. Savio (`simboli.portiere_bonus`) sui rulli non c'è: lui
+para i rigori.
+
+**Aggiungere un busto** (un giocatore nuovo, o una foto nuova di uno che c'è già):
+
+1. Lo scontorno è un PNG quadrato con lo sfondo trasparente, chiamato
+   **`COGNOME_NUMERO_BUSTO.png`** — es. `ESPOSITO_29_BUSTO.png`. Il numero è
+   quello di maglia e deve esistere in `rosa.json`: è lui che collega la foto al
+   giocatore. Mettilo nella cartella degli scontorni, insieme agli altri.
+   Quella cartella sta fuori dal repo e ci resta: gli originali non si
+   pubblicano, e il suo percorso non si scrive in nessun file del sito.
+2. Prima guarda cosa farebbe, poi fallo:
+   ```bash
+   ./.venv/bin/python tools/importa_slot.py <cartella degli scontorni> --dry-run
+   ./.venv/bin/python tools/importa_slot.py <cartella degli scontorni>
+   ```
+   Converte ogni busto **intero** in WebP a 240×240 (le foto non si ritoccano:
+   cambiano solo formato e misura), lo scrive in
+   `docs/assets/slot/giocatori/<numero>.webp` e aggiorna `simboli.busti` in
+   `slot.json`. I file già uguali non li riscrive, e non cancella mai niente:
+   se un giocatore se ne va, il suo `.webp` lo togli tu.
+3. Rilancia la simulazione (qui sotto): con un giocatore in più o in meno sui
+   rulli i numeri del gioco si spostano.
+4. `./.venv/bin/python tools/check_data.py`, poi commit e push.
+
+Se cambia il busto di Savio, lo script rifà anche `savio-busto.webp` e
+`savio-testa.webp`. La testa è l'unica foto ritagliata di tutto il sito: il
+rettangolo del ritaglio è scritto e spiegato in cima a `importa_slot.py`, e con
+una foto di misura diversa va rimisurato (lo script lo dice e la testa non la
+tocca).
+
+**Rilanciare la simulazione.** Serve Node, e nient'altro da installare. Il
+simulatore gioca con il motore vero e i dati veri, e confronta quello che esce
+con gli obiettivi scritti in `slot.json` (`obiettivi`): quanto torna a chi
+gioca, ogni quanto si vince, ogni quanto arrivano i rigori.
+
+```bash
+# simula 5 milioni di giri e dice se gli obiettivi sono rispettati
+node tools/simula_slot.js --check
+
+# come sopra, e se è tutto a posto scrive il risultato in slot.json ("taratura")
+node tools/simula_slot.js --scrivi
+
+# solo le prove su griglie costruite a mano (un secondo)
+node tools/simula_slot.js --prove
+```
+
+Va rilanciata quando cambi un numero in `slot.json` e quando cambia chi sta sui
+rulli: un busto nuovo, una card appena pubblicata, un ruolo cambiato in
+`rosa.json`. Se te ne dimentichi il gioco funziona lo stesso, e
+`check_data.py` te lo ricorda con un avviso (*"rilancia la simulazione"*): un
+avviso, non un errore, perché non deve fermare l'aggiornamento automatico dei
+risultati. Se `--check` dice che un obiettivo è fuori, si ritoccano i numeri di
+`slot.json` — di solito `scatter.probabilita_per_rullo` o `bonus.premi` — e si
+riprova: `--scrivi` non scrive niente finché gli obiettivi non tornano.
 
 ### La targa dei fondatori
 
@@ -349,6 +428,9 @@ Tutte visibili sul sito, e `check_data.py` le ricorda a ogni giro:
 # rigenera favicon, icone e copertina social dal logo
 ./.venv/bin/python tools/make_icons.py
 
+# la slot: controlla che i numeri del gioco rispettino gli obiettivi (serve Node)
+node tools/simula_slot.js --check
+
 # server locale
 ./.venv/bin/python -m http.server --directory docs
 ```
@@ -373,11 +455,12 @@ per non far chiamare Google al browser di chi naviga. È un sito statico e deve
 restare tale: la sola cosa che deve funzionare per sempre è che il link,
 incollato in una storia Instagram, apra qualcosa di decente.
 
-Niente banner dei cookie, perché non c'è niente da far accettare: l'unica cosa
-salvata sul sito pubblico è un segno nella memoria di sessione (`sp-striscia`,
-per disegnare la striscia dell'header solo al primo arrivo), tecnico e senza
-consenso. Il tema del pannello e le prove sulla maglia restano nel browser solo
-in locale.
+Niente banner dei cookie, perché non c'è niente da far accettare: sul sito
+pubblico si salvano solo due cose, un segno nella memoria di sessione
+(`sp-striscia`, per disegnare la striscia dell'header solo al primo arrivo) e,
+per chi gioca alla slot, il record e la scelta dei suoni nella memoria locale
+(`sp-slot`). Sono tecniche e senza consenso. Il tema del pannello e le prove
+sulla maglia restano nel browser solo in locale.
 `privacy.html` lo spiega per esteso — è l'informativa vera e propria, linkata
 dal footer di ogni pagina.
 

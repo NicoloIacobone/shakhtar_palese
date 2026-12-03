@@ -28,13 +28,13 @@
 <link rel="manifest" href="manifest.json">
 <link rel="preload" href="assets/fonts/big-shoulders-display-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/bundle.css?v=313edbf8">
-<link rel="stylesheet" href="assets/css/sito.css?v=24f885e6">
+<link rel="stylesheet" href="assets/css/sito.css?v=4b88d45a">
 </head>
 <body class="sp-app">
 <header class="sp-header"><div class="sp-header__in">
   <nav class="sp-header__nav" aria-label="Sezioni"><a href="index.html">Home</a><a href="tornei.html">Partite</a><a href="rosa.html">Rosa</a><a href="statistiche.html">Statistiche</a></nav>
   <a class="sp-header__marchio" href="index.html" aria-label="Shakhtar Palese, vai alla home"><span>Shakhtar</span><img src="assets/img/stemma-colori-512.png" alt="" width="44" height="49"><span>Palese</span></a>
-  <nav class="sp-header__nav sp-header__nav--dx" aria-label="Altre sezioni"><a href="maglia.html">Maglia</a><a href="sponsor.html">Sponsor</a><a href="storia.html">Storia</a><a href="contatti.html">Contatti</a></nav>
+  <nav class="sp-header__nav sp-header__nav--dx" aria-label="Altre sezioni"><a href="maglia.html">Maglia</a><a href="sponsor.html">Sponsor</a><a href="storia.html">Storia</a><a href="slot.html">Slot</a><a href="contatti.html">Contatti</a></nav>
 </div></header>
 <main class="sp-pagina"><div class="sp-contenuto">
   <div class="sp-titolo-pagina sp-su"><div><h1>Privacy e cookie</h1><p class="sp-titolo-pagina__attacco">Questo sito non usa cookie, non ha statistiche, non ha moduli e non chiede niente a chi lo guarda. Qui sotto c'&egrave; scritto per esteso, come vuole il regolamento europeo sulla protezione dei dati (GDPR, UE 2016/679).</p></div></div>
@@ -50,20 +50,25 @@
 <h2 id="cookie">Cookie e memoria del browser</h2>
       <p><b>Questo sito non usa cookie.</b> N&eacute; suoi, n&eacute; di terzi, n&eacute; tecnici, n&eacute; di profilazione.
       Per questo non vedi nessun banner da accettare: non ci sarebbe niente da accettare.</p>
-      <p>Una cosa viene per&ograve; salvata nella <b>memoria di sessione del tuo browser</b>
-      (<i>sessionStorage</i>). Non &egrave; un cookie e non viene mai spedita da nessuna parte: resta
-      sul tuo dispositivo, dentro il tuo browser, la legge solo il tuo browser e sparisce da sola quando chiudi
-      la scheda. &Egrave; tecnica, serve al funzionamento del sito e non dice niente di te, e per questo non richiede
-      consenso (art. 122 del Codice privacy italiano, d.lgs. 196/2003).</p>
+      <p>Due cose vengono per&ograve; salvate nella <b>memoria del tuo browser</b>. Non sono cookie e non
+      vengono mai spedite da nessuna parte: restano sul tuo dispositivo, dentro il tuo browser, e le legge solo
+      il tuo browser. Sono tecniche, servono al funzionamento del sito e non dicono niente di te, e per questo
+      non richiedono consenso (art. 122 del Codice privacy italiano, d.lgs. 196/2003).</p>
       <dl class="sp-inbreve sp-memoria">
       <div class="sp-inbreve__riga"><dt>Nome</dt><dd><code>sp-striscia</code></dd></div>
       <div class="sp-inbreve__riga"><dt>Dove</dt><dd>Memoria di sessione (<i>sessionStorage</i>), tutto il sito</dd></div>
       <div class="sp-inbreve__riga"><dt>A cosa serve</dt><dd>Ricorda che la striscia arancione sotto l'header si è già disegnata, così l'animazione parte solo la prima volta che apri il sito e non a ogni pagina.</dd></div>
       <div class="sp-inbreve__riga"><dt>Quanto dura</dt><dd>Finché non chiudi la scheda del browser.</dd></div>
       </dl>
-      <p>Puoi cancellarla anche prima, dalle impostazioni del browser
+      <dl class="sp-inbreve sp-memoria">
+      <div class="sp-inbreve__riga"><dt>Nome</dt><dd><code>sp-slot</code></dd></div>
+      <div class="sp-inbreve__riga"><dt>Dove</dt><dd>Memoria locale (<i>localStorage</i>), solo la pagina <a class="sp-riga-sotto" href="slot.html">Slot</a></dd></div>
+      <div class="sp-inbreve__riga"><dt>A cosa serve</dt><dd>Ricorda il tuo record alla slot e se hai acceso i suoni. Il saldo non viene salvato: a ogni apertura si riparte da capo. Si crea solo se giochi: al primo record, o quando accendi i suoni.</dd></div>
+      <div class="sp-inbreve__riga"><dt>Quanto dura</dt><dd>Finché non la cancelli. Alcuni browser la cancellano da soli se non torni sul sito per un po'.</dd></div>
+      </dl>
+      <p>Puoi cancellarle quando vuoi, dalle impostazioni del browser
       (&laquo;Cancella dati dei siti&raquo; o voci simili). Il sito continua a funzionare: la striscia arancione
-      si ridisegna e basta.</p>
+      si ridisegna e il record della slot riparte dall'inizio.</p>
       <p>Anche <a class="sp-riga-sotto" href="maglia.html">la maglia in 3D</a> non salva niente: si guarda e basta,
       e a ogni visita riparte dalla stessa disposizione dei loghi. Il pannello per spostarli non
       esiste sul sito &mdash; funziona solo sul computer di chi cura queste pagine, con il sito
@@ -129,7 +134,7 @@
       un video incorporato &mdash; questa pagina viene aggiornata prima, e se serve il consenso comparir&agrave;
       la richiesta. Finch&eacute; leggi quello che c'&egrave; scritto qui sopra, non sta succedendo niente
       di tutto questo.</p>
-      <p class="sp-tenue">Ultimo aggiornamento: 25 novembre 2026.</p>
+      <p class="sp-tenue">Ultimo aggiornamento: 3 dicembre 2026.</p>
 </div></div>
   </div>
   <div id="striscia"></div>

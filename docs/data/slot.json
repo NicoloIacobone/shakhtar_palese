@@ -1,0 +1,21 @@
+{
+  "_nota": "Tutti i numeri della slot (slot.html). Gioco gratuito, crediti finti, nessun premio. La guida campo per campo e' in data/README.md. 'simboli.busti' lo aggiorna tools/importa_slot.py; 'taratura' la scrive tools/simula_slot.js con --scrivi. Dopo aver cambiato un numero qui: node tools/simula_slot.js --check",
+  "crediti": { "iniziali": 1000, "costo_giro": 10 },
+  "griglia": { "rulli": 5, "righe": 3 },
+  "simboli": {
+    "busti": [3, 4, 5, 6, 7, 8, 9, 10, 11, 20, 22, 29, 45, 77],
+    "portiere_bonus": 12,
+    "livelli": { "Difensore": "basso", "Centrocampista": "medio", "Attaccante": "alto", "Portiere": "basso" },
+    "pesi": { "basso": 14, "medio": 5, "alto": 1.5 }
+  },
+  "scatter": { "probabilita_per_rullo": 0.19, "rulli_per_bonus": 3 },
+  "vincite": { "basso": [1, 2, 4], "medio": [5, 15, 50], "alto": [25, 100, 500] },
+  "bonus": {
+    "rigori": 5,
+    "tuffo": { "alto_sx": 1, "alto_dx": 1, "centro": 1, "basso_sx": 1, "basso_dx": 1 },
+    "premi": [ { "x": 1, "peso": 60 }, { "x": 2, "peso": 27 }, { "x": 3, "peso": 9 }, { "x": 5, "peso": 4 } ]
+  },
+  "condivisione": { "vincita_minima_x": 20 },
+  "obiettivi": { "ritorno": 0.95, "tolleranza": 0.01, "frequenza_vincita": [0.27, 0.30], "bonus_ogni_giri": [18, 22] },
+  "taratura": { "data": "2026-12-02", "giri": 5000000, "seme": 20261202, "rosa": [3, 4, 5, 6, 7, 8, 9, 10, 11, 20, 22, 29, 45, 77], "ritorno": 0.949, "ritorno_base": 0.6242, "ritorno_bonus": 0.3248, "frequenza_vincita": 0.2893, "bonus_ogni_giri": 19.82 }
+}

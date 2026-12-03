@@ -216,3 +216,10 @@ dialog.sp-dettagli-finestra::backdrop{background:rgba(17,17,17,.45)}
    Nel codice la parola viene prima del numero, cosi' l'ordinamento del bundle legge la cella come 0 MVP. */
 .sp-voto{display:inline-flex;flex-direction:column-reverse;align-items:flex-end;line-height:1.1;vertical-align:middle}
 .sp-voto > span{font-size:11px;font-weight:400;color:var(--testo-tenue)}
+
+/* 19. Header su schermo largo con cinque voci a destra (Maglia, Sponsor, Storia, Slot, Contatti). Il bundle mette 28 px
+   tra le voci: con la quinta, a 1024 px la navigazione destra chiede piu' spazio di quella sinistra e il nome con lo
+   stemma finisce 29 px a sinistra del centro. Tra 1024 e 1183,98 px le voci stanno a 18 px, in tutte e due le
+   navigazioni: il nome torna al centro. Da 1184 px valgono di nuovo i 28 px del bundle.
+   Approvato da Nicolo' il 2 dicembre 2026 su un'anteprima. */
+@container sp (min-width:1024px) and (max-width:1183.98px){.sp-header__nav{gap:18px}}

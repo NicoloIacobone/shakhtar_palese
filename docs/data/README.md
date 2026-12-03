@@ -476,3 +476,66 @@ I nomi della rosa la targa li legge da `rosa.json`: non si scrivono qui.
 Il campo **`"_da_rivedere": true`** segna il testo come bozza: il sito non
 mostra niente, ma `check_data.py` lo ricorda tra i dati segnaposto finché non
 metti `false`.
+
+---
+
+## `slot.json` — i numeri della slot
+
+Tutto quello che nel gioco di `slot.html` è un numero sta qui: nel codice non ce
+n'è nessuno. Il gioco è gratuito e i crediti sono finti; questi numeri decidono
+solo quanto spesso si vince e quanto dura una partita.
+
+**Prima regola:** dopo aver cambiato un numero qui, rilancia la simulazione.
+
+```
+node tools/simula_slot.js --check
+```
+
+Gioca cinque milioni di giri con il motore vero del sito e ti dice se il gioco
+rispetta ancora gli `obiettivi` scritti più sotto. Se li rispetta,
+`node tools/simula_slot.js --scrivi` aggiorna anche `taratura`. Il resto (come
+si aggiunge un busto) è nel `README.md` principale, sezione "La slot".
+
+| campo | note |
+|---|---|
+| `crediti.iniziali` | i crediti con cui si parte, ogni volta che si apre la pagina. È anche il record di chi non ha mai giocato |
+| `crediti.costo_giro` | quanto costa un giro. Tutte le vincite sono scritte in **multipli di questo numero** (le `×` qui sotto) |
+| `griglia` | `rulli` e `righe`: 5 per 3. **Non cambiarla da sola**: la pagina è disegnata per 5×3, e in cima a `assets/css/slot.css` è scritto quali misure vanno cambiate insieme |
+| `simboli.busti` | i numeri di maglia che hanno il busto in `assets/slot/giocatori/<numero>.webp`. **Non si scrive a mano**: la aggiorna `tools/importa_slot.py` |
+| `simboli.portiere_bonus` | il numero di maglia di chi para i rigori. Non va sui rulli |
+| `simboli.livelli` | per ogni ruolo di `rosa.json`, il livello del simbolo: `basso`, `medio` o `alto`. Un ruolo che qui non c'è non va sui rulli |
+| `simboli.pesi` | quanto spesso esce un giocatore di quel livello. Sono pesi, non percentuali: con `basso` 14 e `alto` 1.5, un difensore esce circa nove volte più spesso di un attaccante |
+| `scatter.probabilita_per_rullo` | la probabilità (tra 0 e 1) che su un rullo compaia lo stemma. Al massimo uno stemma per rullo |
+| `scatter.rulli_per_bonus` | su quanti rulli deve esserci lo stemma perché partano i rigori |
+| `vincite` | per ogni livello, quante `×` paga un giocatore: l'ultima voce vale per tutti e 5 i rulli, quella prima per 4, e così via. Con tre voci si vince da 3 rulli in su |
+| `bonus.rigori` | quanti rigori si tirano |
+| `bonus.tuffo` | i pesi dei cinque punti in cui Savio può tuffarsi. **Tienili uguali**: se un punto pesa meno, tirare lì conviene, e chi gioca tanto se ne accorge |
+| `bonus.premi` | quanto vale un gol: ogni voce è `{"x": …, "peso": …}`, cioè quante `×` e quanto spesso esce |
+| `condivisione.vincita_minima_x` | da quante `×` in su, dopo un giro, compare il bottone per condividere |
+| `obiettivi` | quello che la simulazione deve trovare: `ritorno` (quanta parte dei crediti giocati torna indietro, 0.95 = il 95%) con la sua `tolleranza`, `frequenza_vincita` (minimo e massimo dei giri in cui si vince qualcosa, tra 0 e 1) e `bonus_ogni_giri` (minimo e massimo: ogni quanti giri arrivano i rigori) |
+| `taratura` | l'ultima simulazione riuscita: data, giri, seme, chi c'era sui rulli (`rosa`) e i numeri usciti. **La scrive `simula_slot.js --scrivi`**, non tu |
+
+**Come si vince.** Su ogni rullo escono tre giocatori diversi. Un giocatore
+paga se compare sul primo rullo e poi, senza buchi, sui rulli accanto, su
+qualsiasi riga: su tre, quattro o tutti e cinque. Un tris che non parte dal
+primo rullo non paga. Due giocatori possono pagare nello stesso giro.
+
+**Come vanno i rigori.** Prima che compaiano i pallini il gioco ha già estratto
+dove si tufferà Savio (`bonus.tuffo`) e quanto vale il gol (`bonus.premi`): dopo
+la tua scelta non estrae più niente. Se tiri dove si tuffa, parata; altrimenti
+gol. Con i cinque pesi uguali Savio ne para uno su cinque, ovunque tiri.
+
+**Chi sta sui rulli** lo decide il sito da solo: i giocatori di `rosa.json` che
+sono stati presentati, hanno il numero in `simboli.busti` e un ruolo con un
+livello. Quando la lista cambia (un busto nuovo, una card pubblicata) il gioco
+va avanti lo stesso, ma i suoi numeri si spostano un po': `check_data.py` se ne
+accorge confrontandola con `taratura.rosa` e ti scrive *"rilancia la
+simulazione"*.
+
+`check_data.py` su questo file dà **errore** solo se il JSON è rotto, se un campo
+è del tipo sbagliato (un testo dove ci vuole un numero, o un campo che manca),
+se una probabilità esce da 0–1, o se in `simboli.busti` c'è un numero che non è
+in rosa o non ha il suo file. Tutto il resto — un giocatore senza busto, la
+simulazione da rilanciare, i pesi del tuffo diversi — è un **avviso**: questo
+controllo gira anche su GitHub prima di pubblicare i risultati del torneo, e la
+slot non deve mai fermarli.
