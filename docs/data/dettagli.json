@@ -654,6 +654,80 @@
           "voto": 8
         }
       }
+    },
+    "bp26-a2g1": {
+      "gol": [
+        {
+          "nome": "Ruggiero Dellatte",
+          "casa": true,
+          "quanti": 2
+        },
+        {
+          "nome": "Michele De Tullio",
+          "numero": 10,
+          "casa": false,
+          "quanti": 2
+        },
+        {
+          "nome": "Ivan Schino",
+          "numero": 77,
+          "casa": false,
+          "quanti": 2
+        },
+        {
+          "nome": "Giuseppe Selvaggi",
+          "casa": true,
+          "quanti": 1
+        },
+        {
+          "nome": "Nicola Marzulli",
+          "numero": 45,
+          "casa": false,
+          "quanti": 1
+        },
+        {
+          "nome": "Riccardo Mele",
+          "numero": 22,
+          "casa": false,
+          "quanti": 1
+        },
+        {
+          "nome": "Antonio Papapicco",
+          "numero": 6,
+          "casa": false,
+          "quanti": 1
+        }
+      ],
+      "ammoniti": [
+        {
+          "nome": "Gianluca Tesser",
+          "numero": 8,
+          "casa": false
+        }
+      ],
+      "espulsi": [
+        {
+          "nome": "Gianluca Tesser",
+          "numero": 8,
+          "casa": false
+        }
+      ],
+      "mvp": {
+        "nome": "Michele De Tullio",
+        "numero": 10,
+        "casa": false
+      },
+      "portieri": {
+        "casa": {
+          "nome": "Fabio Carbonara",
+          "voto": 6
+        },
+        "ospite": {
+          "nome": "Savio Spadaro",
+          "numero": 12,
+          "voto": 7
+        }
+      }
     }
   }
 }

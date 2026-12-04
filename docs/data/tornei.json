@@ -60,14 +60,14 @@
         {
           "pos": 2,
           "squadra": "Shakhtar Palese",
-          "punti": 24,
-          "g": 10,
-          "v": 8,
+          "punti": 27,
+          "g": 11,
+          "v": 9,
           "n": 0,
           "p": 2,
-          "gf": 69,
-          "gs": 33,
-          "dr": 36
+          "gf": 76,
+          "gs": 36,
+          "dr": 40
         },
         {
           "pos": 3,
@@ -85,13 +85,13 @@
           "pos": 4,
           "squadra": "Midal FC",
           "punti": 10,
-          "g": 9,
+          "g": 10,
           "v": 3,
           "n": 1,
-          "p": 5,
-          "gf": 34,
-          "gs": 44,
-          "dr": -10
+          "p": 6,
+          "gf": 37,
+          "gs": 51,
+          "dr": -14
         },
         {
           "pos": 5,
@@ -269,9 +269,9 @@
           "ora": "21:00",
           "casa": "Midal FC",
           "ospite": "Shakhtar Palese",
-          "gol_casa": null,
-          "gol_ospite": null,
-          "stato": "da_giocare",
+          "gol_casa": 3,
+          "gol_ospite": 7,
+          "stato": "giocata",
           "campo": "De Palo Sporting Center",
           "note": ""
         },
