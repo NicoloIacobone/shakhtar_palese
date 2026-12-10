@@ -728,6 +728,59 @@
           "voto": 7
         }
       }
+    },
+    "bp26-a2g2": {
+      "gol": [
+        {
+          "nome": "Umberto Esposito",
+          "numero": 29,
+          "casa": true,
+          "quanti": 2
+        },
+        {
+          "nome": "Riccardo D'Agostino",
+          "casa": false,
+          "quanti": 2
+        },
+        {
+          "nome": "Cristian De Tullio",
+          "numero": 20,
+          "casa": true,
+          "quanti": 1
+        },
+        {
+          "nome": "Ivan De Tullio",
+          "numero": 9,
+          "casa": true,
+          "quanti": 1
+        },
+        {
+          "nome": "Mattia Bellomo",
+          "casa": false,
+          "quanti": 1
+        },
+        {
+          "nome": "Giuseppe Trotta",
+          "casa": false,
+          "quanti": 1
+        }
+      ],
+      "mvp": {
+        "nome": "Giuseppe Petruzzelli",
+        "numero": 5,
+        "casa": true
+      },
+      "portieri": {
+        "casa": {
+          "nome": "Savio Spadaro",
+          "numero": 12,
+          "voto": 8
+        },
+        "ospite": {
+          "nome": "Vittorio Cioce",
+          "voto": 9
+        }
+      }
     }
   }
 }
