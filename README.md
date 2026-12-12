@@ -123,7 +123,7 @@ git add . && git commit -m "aggiorno risultati" && git push
 ### 3. Vedere il sito in locale prima di pubblicare
 
 ```bash
-cd ~/Desktop/nico/SHAKHTAR_PALESE
+cd ~/Desktop/nico/SHAKHTAR_PALESE_HUB/SHAKHTAR_PALESE
 ./.venv/bin/python -m http.server --directory docs
 ```
 

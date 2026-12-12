@@ -361,6 +361,30 @@
         "fiducia_allenatore": 5
       },
       "_placeholder": true
+    },
+    {
+      "numero": 90,
+      "nome": "Angelo",
+      "cognome": "Savino",
+      "ruolo": "Attaccante",
+      "ruolo_sigla": "Panchinaro sinistro",
+      "soprannome": "Angioletto",
+      "piede": "Il destro di Marzulli",
+      "provenienza": "Sop a pales",
+      "classe": 2009,
+      "posizione_preferita": "Panchinaro sinistro",
+      "frase_preferita": "Maduuu",
+      "superstizione": "Playlist di canzoni napoletane a stare",
+      "rito_post_allenamento": "Panino da Miao",
+      "skill_fuori_campo": "Guardare i gol dello Struzzo di Via Modugno",
+      "caratteristiche": {
+        "lunghezza_capelli": 4,
+        "lunghezza_pene": 5,
+        "fame_gol": 3,
+        "fiducia_presidente": 7,
+        "fiducia_allenatore": 5
+      },
+      "_placeholder": false
     }
   ],
   "staff": [

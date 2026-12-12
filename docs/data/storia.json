@@ -29,7 +29,8 @@
     "testo": "Una squadra amatoriale non ha un atto costitutivo: ha {fondatori} persone che un giorno hanno detto di sì, e {menzioni} che ci hanno messo l'occhio. Questi sono i nomi, scritti qui perché fra dieci anni nessuno se li ricorderà tutti.",
     "solo_presentati": false,
     "escludi": [
-      4
+      4,
+      90
     ],
     "menzione": {
       "titolo": "Menzione d'onore",
