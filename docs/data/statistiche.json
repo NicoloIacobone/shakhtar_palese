@@ -16,8 +16,8 @@
       "espulsioni": 0,
       "mvp": 0,
       "voti_portiere": {
-        "somma": 88,
-        "partite": 11
+        "somma": 96,
+        "partite": 12
       }
     },
     {
@@ -83,7 +83,7 @@
     {
       "numero": 20,
       "gol": 13,
-      "ammonizioni": 2,
+      "ammonizioni": 3,
       "espulsioni": 0,
       "mvp": 2
     },
@@ -96,10 +96,10 @@
     },
     {
       "numero": 8,
-      "gol": 14,
+      "gol": 19,
       "ammonizioni": 2,
       "espulsioni": 1,
-      "mvp": 4
+      "mvp": 5
     },
     {
       "numero": 7,
@@ -117,7 +117,7 @@
     },
     {
       "numero": 90,
-      "gol": 0,
+      "gol": 1,
       "ammonizioni": 0,
       "espulsioni": 0,
       "mvp": 0

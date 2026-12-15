@@ -781,6 +781,60 @@
           "voto": 9
         }
       }
+    },
+    "bp26-a2g3": {
+      "gol": [
+        {
+          "nome": "Gianluca Tesser",
+          "numero": 8,
+          "casa": true,
+          "quanti": 5
+        },
+        {
+          "nome": "Nicola Amoruso",
+          "casa": false,
+          "quanti": 2
+        },
+        {
+          "nome": "Nicola Solidoro",
+          "casa": false,
+          "quanti": 2
+        },
+        {
+          "nome": "Angelo Savino",
+          "numero": 90,
+          "casa": true,
+          "quanti": 1
+        },
+        {
+          "nome": "Michele De Mola",
+          "casa": false,
+          "quanti": 1
+        }
+      ],
+      "ammoniti": [
+        {
+          "nome": "Cristian De Tullio",
+          "numero": 20,
+          "casa": true
+        }
+      ],
+      "mvp": {
+        "nome": "Gianluca Tesser",
+        "numero": 8,
+        "casa": true
+      },
+      "portieri": {
+        "casa": {
+          "nome": "Savio Spadaro",
+          "numero": 12,
+          "voto": 8
+        },
+        "ospite": {
+          "nome": "Pierluigi Botta",
+          "voto": 6
+        }
+      }
     }
   }
 }
