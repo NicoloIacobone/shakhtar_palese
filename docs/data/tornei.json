@@ -72,26 +72,26 @@
         {
           "pos": 3,
           "squadra": "Borussia Enziteto",
-          "punti": 16,
-          "g": 12,
-          "v": 5,
+          "punti": 19,
+          "g": 13,
+          "v": 6,
           "n": 1,
           "p": 6,
-          "gf": 71,
-          "gs": 70,
-          "dr": 1
+          "gf": 78,
+          "gs": 73,
+          "dr": 5
         },
         {
           "pos": 4,
           "squadra": "Midal FC",
           "punti": 10,
-          "g": 11,
+          "g": 12,
           "v": 3,
           "n": 1,
-          "p": 7,
-          "gf": 44,
-          "gs": 60,
-          "dr": -16
+          "p": 8,
+          "gf": 47,
+          "gs": 67,
+          "dr": -20
         },
         {
           "pos": 5,
