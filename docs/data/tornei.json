@@ -48,14 +48,14 @@
         {
           "pos": 1,
           "squadra": "La Breda",
-          "punti": 34,
-          "g": 13,
-          "v": 11,
+          "punti": 37,
+          "g": 14,
+          "v": 12,
           "n": 1,
           "p": 1,
-          "gf": 92,
+          "gf": 95,
           "gs": 37,
-          "dr": 55
+          "dr": 58
         },
         {
           "pos": 2,
@@ -83,39 +83,39 @@
         },
         {
           "pos": 4,
-          "squadra": "Midal FC",
-          "punti": 10,
-          "g": 12,
+          "squadra": "Jalapeños",
+          "punti": 11,
+          "g": 13,
           "v": 3,
-          "n": 1,
+          "n": 2,
           "p": 8,
           "gf": 47,
-          "gs": 67,
-          "dr": -20
+          "gs": 80,
+          "dr": -33
         },
         {
           "pos": 5,
-          "squadra": "Jalapeños",
-          "punti": 8,
-          "g": 12,
-          "v": 2,
-          "n": 2,
-          "p": 8,
-          "gf": 44,
-          "gs": 80,
-          "dr": -36
+          "squadra": "Midal FC",
+          "punti": 10,
+          "g": 13,
+          "v": 3,
+          "n": 1,
+          "p": 9,
+          "gf": 47,
+          "gs": 70,
+          "dr": -23
         },
         {
           "pos": 6,
           "squadra": "FC Vision",
           "punti": 8,
-          "g": 13,
+          "g": 14,
           "v": 2,
           "n": 2,
-          "p": 9,
+          "p": 10,
           "gf": 43,
-          "gs": 88,
-          "dr": -45
+          "gs": 91,
+          "dr": -48
         }
       ],
       "_nota_classifica": "Classifica e calendario si aggiornano da soli da Quick Tournament (tools/sync_torneo.py, lanciato ogni sera da GitHub): non modificarli a mano, verrebbero riscritti. 'campo' e 'note' delle partite invece restano tuoi.",
